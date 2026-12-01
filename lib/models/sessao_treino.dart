@@ -3,6 +3,7 @@ import 'exercicio.dart';
 class SessaoTreino {
   final int? id;
   final DateTime? data;
+  final bool horaRegistrada;
   final String? nomeTreino;
   final int duracaoSegundos;
   final int descansoTotalSegundos;
@@ -12,6 +13,7 @@ class SessaoTreino {
   SessaoTreino({
     this.id,
     this.data,
+    this.horaRegistrada = false,
     this.nomeTreino,
     this.duracaoSegundos = 0,
     this.descansoTotalSegundos = 0,
@@ -26,6 +28,7 @@ class SessaoTreino {
   SessaoTreino copyWith({
     int? id,
     DateTime? data,
+    bool? horaRegistrada,
     String? nomeTreino,
     int? duracaoSegundos,
     int? descansoTotalSegundos,
@@ -35,10 +38,13 @@ class SessaoTreino {
     return SessaoTreino(
       id: id ?? this.id,
       data: data ?? this.data,
+      horaRegistrada: horaRegistrada ?? this.horaRegistrada,
       nomeTreino: nomeTreino ?? this.nomeTreino,
       duracaoSegundos: duracaoSegundos ?? this.duracaoSegundos,
-      descansoTotalSegundos: descansoTotalSegundos ?? this.descansoTotalSegundos,
-      exerciciosConcluidosHoje: exerciciosConcluidosHoje ?? this.exerciciosConcluidosHoje,
+      descansoTotalSegundos:
+          descansoTotalSegundos ?? this.descansoTotalSegundos,
+      exerciciosConcluidosHoje:
+          exerciciosConcluidosHoje ?? this.exerciciosConcluidosHoje,
       exercicioAtual: exercicioAtual ?? this.exercicioAtual,
     );
   }
@@ -53,13 +59,39 @@ class SessaoTreino {
     return '${minutos > 0 ? minutos : 1} min';
   }
 
+  static String formatarHoraMinuto(DateTime dt) {
+    final h = dt.hour.toString().padLeft(2, '0');
+    final m = dt.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
   String get duracaoFormatada => formatarSegundosLegivel(duracaoSegundos);
   String get descansoFormatado => formatarSegundosLegivel(descansoTotalSegundos);
 
-  /// Calcula o volume total em kg da sessão (soma de peso * reps de todas as séries válidas)
+  /// Retorna o horário de início formatado (`HH:mm`), ou `null` para sessões legadas sem horário.
+  String? get horarioInicioFormatado {
+    if (!horaRegistrada || data == null) return null;
+    return formatarHoraMinuto(data!);
+  }
+
+  /// Retorna o intervalo completo da sessão (`HH:mm – HH:mm`) quando há duração > 0,
+  /// ou apenas `HH:mm` quando a duração é 0. Retorna `null` para sessões legadas sem horário.
+  String? get intervaloHorarioFormatado {
+    if (!horaRegistrada || data == null) return null;
+    final inicio = formatarHoraMinuto(data!);
+    if (duracaoSegundos > 0) {
+      final fim = data!.add(Duration(seconds: duracaoSegundos));
+      return '$inicio – ${formatarHoraMinuto(fim)}';
+    }
+    return inicio;
+  }
+
+  /// Calcula o volume total em kg da sessão (soma de peso * reps de todas as séries válidas).
+  /// Exercícios baseados em duração ou assistidos (contrapeso) não somam tonelagem artificial.
   double get volumeTotal {
     double total = 0.0;
     for (final ex in exerciciosConcluidosHoje) {
+      if (ex.tipoMetrica.isDuracao || ex.tipoMetrica.isAssistido) continue;
       for (final s in ex.seriesDetalhes) {
         final peso = s.peso ?? 0.0;
         final reps = s.reps ?? 0;
@@ -105,6 +137,7 @@ class SessaoTreino {
     return {
       'id': id,
       'data': data?.toIso8601String(),
+      'horaRegistrada': horaRegistrada,
       'nomeTreino': nomeTreino,
       'duracaoSegundos': duracaoSegundos,
       'descansoTotalSegundos': descansoTotalSegundos,
@@ -116,10 +149,14 @@ class SessaoTreino {
     final exerciciosList = (json['exercicios'] as List<dynamic>?) ?? [];
     return SessaoTreino(
       id: json['id'] as int?,
-      data: json['data'] != null ? DateTime.tryParse(json['data'] as String) : null,
+      data: json['data'] != null
+          ? DateTime.tryParse(json['data'] as String)
+          : null,
+      horaRegistrada: (json['horaRegistrada'] as bool?) ?? false,
       nomeTreino: json['nomeTreino'] as String?,
       duracaoSegundos: (json['duracaoSegundos'] as num?)?.toInt() ?? 0,
-      descansoTotalSegundos: (json['descansoTotalSegundos'] as num?)?.toInt() ?? 0,
+      descansoTotalSegundos:
+          (json['descansoTotalSegundos'] as num?)?.toInt() ?? 0,
       exerciciosConcluidosHoje: exerciciosList
           .map((e) => Exercicio.fromJson(e as Map<String, dynamic>))
           .toList(),

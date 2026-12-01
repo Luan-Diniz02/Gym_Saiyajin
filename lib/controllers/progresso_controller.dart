@@ -95,6 +95,8 @@ class ProgressoController extends ChangeNotifier {
   int get totalRecordes => _recordesPessoais.length;
 
   String _exercicioFiltro = 'Nenhum exercício';
+  TipoMetricaExercicio _tipoMetricaExercicioFiltro =
+      TipoMetricaExercicio.pesoReps;
   PeriodoGrafico _periodoGrafico = PeriodoGrafico.tudo;
   PeriodoMapaMuscular _periodoMapaMuscular = PeriodoMapaMuscular.seteDias;
   String? _grupoMuscularSelecionado;
@@ -103,6 +105,7 @@ class ProgressoController extends ChangeNotifier {
   final List<String> _datasDoGrafico = [];
   final List<String> _datasCompletasDoGrafico = [];
   final List<int?> _repsDoGrafico = [];
+  final List<double?> _pesosSecundariosGrafico = [];
   List<SessaoTreino> _historicoCache = [];
 
   double get pesoAtual => _pesoAtual;
@@ -203,13 +206,16 @@ class ProgressoController extends ChangeNotifier {
         for (final s in ex.seriesDetalhes) {
           // Séries de aquecimento (warmup) não contam como séries válidas de trabalho
           if (!s.concluida || s.isWarmup) continue;
-          final reps = s.reps ?? 0;
-          final peso = s.peso ?? 0.0;
-          if (reps <= 0) continue;
+          if (!s.isValidaParaTipo(ex.tipoMetrica)) continue;
 
           contagemSeries[grupoKey] = (contagemSeries[grupoKey] ?? 0) + 1;
-          if (peso > 0) {
-            somaVolume[grupoKey] = (somaVolume[grupoKey] ?? 0.0) + (peso * reps);
+          if (!ex.tipoMetrica.isDuracao && !ex.tipoMetrica.isAssistido) {
+            final reps = s.reps ?? 0;
+            final peso = s.peso ?? 0.0;
+            if (peso > 0 && reps > 0) {
+              somaVolume[grupoKey] =
+                  (somaVolume[grupoKey] ?? 0.0) + (peso * reps);
+            }
           }
         }
       }
@@ -286,12 +292,16 @@ class ProgressoController extends ChangeNotifier {
   }
 
   String get exercicioFiltro => _exercicioFiltro;
+  TipoMetricaExercicio get tipoMetricaExercicioFiltro =>
+      _tipoMetricaExercicioFiltro;
   List<String> get exerciciosDisponiveis =>
       UnmodifiableListView(_exerciciosDisponiveis);
   List<String> get datasDoGrafico => UnmodifiableListView(_datasDoGrafico);
   List<String> get datasCompletasDoGrafico =>
       UnmodifiableListView(_datasCompletasDoGrafico);
   List<int?> get repsDoGrafico => UnmodifiableListView(_repsDoGrafico);
+  List<double?> get pesosSecundariosGrafico =>
+      UnmodifiableListView(_pesosSecundariosGrafico);
 
   List<FlSpot> get pontosDoGraficoFiltrado =>
       UnmodifiableListView(_pontosDoGraficoFiltrado);
@@ -401,10 +411,12 @@ class ProgressoController extends ChangeNotifier {
 
   void _recalcularDadosGrafico() {
     if (_exercicioFiltro == 'Nenhum exercício') {
+      _tipoMetricaExercicioFiltro = TipoMetricaExercicio.pesoReps;
       _pontosDoGraficoFiltrado.clear();
       _datasDoGrafico.clear();
       _datasCompletasDoGrafico.clear();
       _repsDoGrafico.clear();
+      _pesosSecundariosGrafico.clear();
       return;
     }
 
@@ -427,23 +439,39 @@ class ProgressoController extends ChangeNotifier {
             return dataA.compareTo(dataB);
           });
 
-    final List<({double peso, int? reps, DateTime? data})> registrosValidos = [];
+    TipoMetricaExercicio tipoDetectado = TipoMetricaExercicio.pesoReps;
+    for (final sessao in sessoesComExercicio.reversed) {
+      final ex = sessao.exerciciosConcluidosHoje
+          .where((e) => e.nome == _exercicioFiltro)
+          .firstOrNull;
+      if (ex != null) {
+        tipoDetectado = ex.tipoMetrica;
+        break;
+      }
+    }
+    _tipoMetricaExercicioFiltro = tipoDetectado;
+
+    final List<({double valorY, int? reps, double? pesoExtra, DateTime? data})>
+        registrosValidos = [];
 
     for (final sessao in sessoesComExercicio) {
       final melhorSerie = _buscarMelhorSerie(
         sessao.exerciciosConcluidosHoje,
         _exercicioFiltro,
+        tipoDetectado,
       );
       if (melhorSerie == null) continue;
       registrosValidos.add((
-        peso: melhorSerie.$1,
+        valorY: melhorSerie.$1,
         reps: melhorSerie.$2,
+        pesoExtra: melhorSerie.$3,
         data: sessao.data,
       ));
     }
 
     // Aplica filtro de período selecionado
-    List<({double peso, int? reps, DateTime? data})> registrosRecortados;
+    List<({double valorY, int? reps, double? pesoExtra, DateTime? data})>
+        registrosRecortados;
     switch (_periodoGrafico) {
       case PeriodoGrafico.ultimos10:
         if (registrosValidos.length > 10) {
@@ -476,11 +504,13 @@ class ProgressoController extends ChangeNotifier {
     _datasDoGrafico.clear();
     _datasCompletasDoGrafico.clear();
     _repsDoGrafico.clear();
+    _pesosSecundariosGrafico.clear();
 
     for (int i = 0; i < registrosRecortados.length; i++) {
       final item = registrosRecortados[i];
-      _pontosDoGraficoFiltrado.add(FlSpot(i.toDouble(), item.peso));
+      _pontosDoGraficoFiltrado.add(FlSpot(i.toDouble(), item.valorY));
       _repsDoGrafico.add(item.reps);
+      _pesosSecundariosGrafico.add(item.pesoExtra);
 
       final data = item.data;
       if (data == null) {
@@ -496,13 +526,51 @@ class ProgressoController extends ChangeNotifier {
     }
   }
 
-  (double, int?)? _buscarMelhorSerie(
+  (double, int?, double?)? _buscarMelhorSerie(
     List<Exercicio> exercicios,
     String nomeExercicio,
+    TipoMetricaExercicio tipoMetrica,
   ) {
     final Iterable<Serie> series = exercicios
         .where((exercicio) => exercicio.nome == nomeExercicio)
         .expand((exercicio) => exercicio.seriesDetalhes);
+
+    if (tipoMetrica.isDuracao) {
+      int? maxDuracao;
+      double? melhorPeso;
+      for (final serie in series) {
+        if (serie.isWarmup) continue;
+        final dur = serie.duracaoSegundos;
+        if (dur == null || dur <= 0) continue;
+        final peso = serie.peso ?? 0.0;
+        if (maxDuracao == null ||
+            dur > maxDuracao ||
+            (dur == maxDuracao && peso > (melhorPeso ?? 0.0))) {
+          maxDuracao = dur;
+          melhorPeso = peso;
+        }
+      }
+      if (maxDuracao == null) return null;
+      return (maxDuracao.toDouble(), null, melhorPeso);
+    }
+
+    if (tipoMetrica.isAssistido) {
+      double? menorContrapeso;
+      int? melhReps;
+      for (final serie in series) {
+        if (serie.isWarmup) continue;
+        final peso = serie.peso;
+        if (peso == null || peso < 0) continue;
+        if (menorContrapeso == null ||
+            peso < menorContrapeso ||
+            (peso == menorContrapeso && (serie.reps ?? 0) > (melhReps ?? 0))) {
+          menorContrapeso = peso;
+          melhReps = serie.reps;
+        }
+      }
+      if (menorContrapeso == null) return null;
+      return (menorContrapeso, melhReps, null);
+    }
 
     double? maximo;
     int? melhReps;
@@ -518,7 +586,7 @@ class ProgressoController extends ChangeNotifier {
       }
     }
     if (maximo == null) return null;
-    return (maximo, melhReps);
+    return (maximo, melhReps, null);
   }
 
   void mudarPeriodoGrafico(PeriodoGrafico novoPeriodo) {
@@ -668,8 +736,7 @@ class ProgressoController extends ChangeNotifier {
       return (a.id ?? 0).compareTo(b.id ?? 0);
     });
 
-    final Map<String, (double maxPeso, int repsMaxPeso, double max1RM)>
-    recordesPrevios = {};
+    final Map<String, RecordePessoal> recordesPrevios = {};
 
     for (final sessao in poolSessoes) {
       final isSessaoAlvo =
@@ -684,51 +751,75 @@ class ProgressoController extends ChangeNotifier {
         for (final ex in sessaoAlvo.exerciciosConcluidosHoje) {
           final chave = ex.nome.trim().toLowerCase();
           final previo = recordesPrevios[chave];
+          final metrica = ex.tipoMetrica;
 
           if (previo != null) {
             int? indiceSerieApice;
             double apicePeso = 0.0;
             int apiceReps = 0;
             double apice1RM = 0.0;
+            int apiceDuracao = 0;
+            double apicePesoDuracao = 0.0;
 
             for (int i = 0; i < ex.seriesDetalhes.length; i++) {
               final s = ex.seriesDetalhes[i];
-              if (!s.concluida ||
-                  s.isWarmup ||
-                  s.peso == null ||
-                  s.reps == null ||
-                  s.peso! <= 0 ||
-                  s.reps! <= 0) {
+              if (!s.concluida || s.isWarmup || !s.isValidaParaTipo(metrica)) {
                 continue;
               }
-              final p = s.peso!;
-              final r = s.reps!;
 
-              if (RecordePessoal.superaMarca(
-                peso: p,
-                reps: r,
-                baseCarga: previo.$1,
-                baseReps: previo.$2,
-                base1RM: previo.$3,
-              )) {
-                final umRM = RecordePessoal.calcular1RM(p, r);
+              if (!previo.superaSerie(s, tipo: metrica)) continue;
+
+              if (metrica.isDuracao) {
+                final dur = s.duracaoSegundos ?? 0;
+                final p = s.peso ?? 0.0;
                 final ehNovaApice =
                     indiceSerieApice == null ||
-                    RecordePessoal.bateuCarga(
+                    RecordePessoal.bateuDuracao(
+                      duracaoSegundos: dur,
+                      peso: p,
+                      baseDuracaoSegundos: apiceDuracao,
+                      basePeso: apicePesoDuracao,
+                    );
+                if (ehNovaApice) {
+                  indiceSerieApice = i;
+                  apiceDuracao = dur;
+                  apicePesoDuracao = p;
+                }
+                continue;
+              }
+
+              final p = s.peso ?? 0.0;
+              final r = s.reps ?? 0;
+              if (metrica.isAssistido) {
+                final ehNovaApice =
+                    indiceSerieApice == null ||
+                    RecordePessoal.bateuAssistido(
                       peso: p,
                       reps: r,
                       baseCarga: apicePeso,
                       baseReps: apiceReps,
-                    ) ||
-                    (p == apicePeso && umRM > apice1RM) ||
-                    (apicePeso <= previo.$1 && umRM > apice1RM);
-
+                    );
                 if (ehNovaApice) {
                   indiceSerieApice = i;
                   apicePeso = p;
                   apiceReps = r;
-                  apice1RM = umRM;
                 }
+                continue;
+              }
+
+              final umRM = p > 0 ? RecordePessoal.calcular1RM(p, r) : 0.0;
+              final ehNovaApice =
+                  indiceSerieApice == null ||
+                  p > apicePeso ||
+                  (p == apicePeso && r > apiceReps) ||
+                  (p == apicePeso && umRM > apice1RM) ||
+                  (apicePeso <= previo.cargaMaxima && umRM > apice1RM);
+
+              if (ehNovaApice) {
+                indiceSerieApice = i;
+                apicePeso = p;
+                apiceReps = r;
+                apice1RM = umRM;
               }
             }
 
@@ -743,39 +834,101 @@ class ProgressoController extends ChangeNotifier {
       // Atualiza os recordes prévios acumulados para os próximos treinos
       for (final ex in sessao.exerciciosConcluidosHoje) {
         final chave = ex.nome.trim().toLowerCase();
-        double melhorP = recordesPrevios[chave]?.$1 ?? 0.0;
-        int melhorR = recordesPrevios[chave]?.$2 ?? 0;
-        double melhor1RM = recordesPrevios[chave]?.$3 ?? 0.0;
+        final metrica = ex.tipoMetrica;
+        final atualPrev = recordesPrevios[chave];
+
+        double melhorP = atualPrev?.cargaMaxima ?? 0.0;
+        int melhorR = atualPrev?.repsCargaMaxima ?? 0;
+        double melhor1RM = atualPrev?.umRepMaxEstimado ?? 0.0;
+        int melhorDuracao = atualPrev?.duracaoMaximaSegundos ?? 0;
+        double melhorPesoDuracao = atualPrev?.pesoDuracaoMaxima ?? 0.0;
+        bool temRegistro = atualPrev != null;
 
         for (final s in ex.seriesDetalhes) {
-          if (!s.concluida ||
-              s.isWarmup ||
-              s.peso == null ||
-              s.reps == null ||
-              s.peso! <= 0 ||
-              s.reps! <= 0) {
+          if (!s.concluida || s.isWarmup || !s.isValidaParaTipo(metrica)) {
             continue;
           }
-          final p = s.peso!;
-          final r = s.reps!;
-          final umRM = RecordePessoal.calcular1RM(p, r);
 
-          if (RecordePessoal.bateuCarga(
-            peso: p,
-            reps: r,
-            baseCarga: melhorP,
-            baseReps: melhorR,
-          )) {
+          if (metrica.isDuracao) {
+            final dur = s.duracaoSegundos ?? 0;
+            final p = s.peso ?? 0.0;
+            if (!temRegistro ||
+                RecordePessoal.bateuDuracao(
+                  duracaoSegundos: dur,
+                  peso: p,
+                  baseDuracaoSegundos: melhorDuracao,
+                  basePeso: melhorPesoDuracao,
+                )) {
+              melhorDuracao = dur;
+              melhorPesoDuracao = p;
+            }
+            temRegistro = true;
+            continue;
+          }
+
+          final p = s.peso ?? 0.0;
+          final r = s.reps ?? 0;
+
+          if (metrica.isAssistido) {
+            if (!temRegistro ||
+                RecordePessoal.bateuAssistido(
+                  peso: p,
+                  reps: r,
+                  baseCarga: melhorP,
+                  baseReps: melhorR,
+                )) {
+              melhorP = p;
+              melhorR = r;
+            }
+            temRegistro = true;
+            continue;
+          }
+
+          if (metrica.isPesoCorporal) {
+            if (!temRegistro ||
+                p > melhorP ||
+                (p == melhorP && r > melhorR)) {
+              melhorP = p;
+              melhorR = r;
+            }
+            if (p > 0) {
+              final umRM = RecordePessoal.calcular1RM(p, r);
+              if (umRM > melhor1RM) melhor1RM = umRM;
+            }
+            temRegistro = true;
+            continue;
+          }
+
+          final umRM = RecordePessoal.calcular1RM(p, r);
+          if (!temRegistro ||
+              RecordePessoal.bateuCarga(
+                peso: p,
+                reps: r,
+                baseCarga: melhorP,
+                baseReps: melhorR,
+              )) {
             melhorP = p;
             melhorR = r;
           }
           if (umRM > melhor1RM) {
             melhor1RM = umRM;
           }
+          temRegistro = true;
         }
 
-        if (melhorP > 0 || melhor1RM > 0) {
-          recordesPrevios[chave] = (melhorP, melhorR, melhor1RM);
+        if (temRegistro) {
+          recordesPrevios[chave] = RecordePessoal(
+            exercicioNome: ex.nome,
+            grupo: ex.grupo,
+            tipoMetrica: metrica,
+            cargaMaxima: melhorP,
+            repsCargaMaxima: melhorR,
+            umRepMaxEstimado: melhor1RM,
+            peso1RM: melhorP,
+            reps1RM: melhorR,
+            duracaoMaximaSegundos: melhorDuracao,
+            pesoDuracaoMaxima: melhorPesoDuracao,
+          );
         }
       }
     }

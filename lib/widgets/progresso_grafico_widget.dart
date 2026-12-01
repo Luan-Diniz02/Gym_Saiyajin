@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../controllers/progresso_controller.dart';
 import '../models/recorde_pessoal.dart';
+import '../models/serie.dart';
 import '../theme/app_colors.dart';
 import 'exercicio_midia_widget.dart';
 
@@ -38,6 +39,12 @@ class ProgressoGraficoWidget extends StatelessWidget {
           maxLabels: 5,
         );
 
+        final tipoMetrica = controller.tipoMetricaExercicioFiltro;
+        final isDuracao = tipoMetrica.isDuracao;
+        final isAssistido = tipoMetrica.isAssistido;
+        final tituloGrafico =
+            isDuracao ? 'PROGRESSÃO DE DURAÇÃO' : 'PROGRESSÃO DE CARGA';
+
         return Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -51,9 +58,12 @@ class ProgressoGraficoWidget extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'PROGRESSÃO DE CARGA',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  Text(
+                    tituloGrafico,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.filter_list, color: AppColors.primary, size: 22),
@@ -214,12 +224,6 @@ class ProgressoGraficoWidget extends StatelessWidget {
                                 getTooltipItems: (touchedSpots) {
                                   return touchedSpots.map((spot) {
                                     final idx = spot.x.toInt();
-                                    final pesoFormatado =
-                                        RecordePessoal.formatarPeso(spot.y);
-                                    final reps = (idx >= 0 &&
-                                            idx < controller.repsDoGrafico.length)
-                                        ? controller.repsDoGrafico[idx]
-                                        : null;
                                     final dataCompleta = (idx >= 0 &&
                                             idx <
                                                 controller
@@ -228,12 +232,40 @@ class ProgressoGraficoWidget extends StatelessWidget {
                                         ? controller.datasCompletasDoGrafico[idx]
                                         : '';
 
-                                    final textoCarga = (reps != null && reps > 0)
-                                        ? '$pesoFormatado kg × $reps'
-                                        : '$pesoFormatado kg';
+                                    String textoValor;
+                                    if (isDuracao) {
+                                      final durTexto = Serie.formatarDuracao(
+                                        spot.y.round(),
+                                      );
+                                      final pesoExtra = (idx >= 0 &&
+                                              idx <
+                                                  controller
+                                                      .pesosSecundariosGrafico
+                                                      .length)
+                                          ? controller
+                                              .pesosSecundariosGrafico[idx]
+                                          : null;
+                                      textoValor = (pesoExtra != null &&
+                                              pesoExtra > 0)
+                                          ? '$durTexto (+${RecordePessoal.formatarPeso(pesoExtra)} kg)'
+                                          : durTexto;
+                                    } else {
+                                      final pesoFormatado =
+                                          RecordePessoal.formatarPeso(spot.y);
+                                      final prefixo = isAssistido ? '-' : '';
+                                      final reps = (idx >= 0 &&
+                                              idx <
+                                                  controller
+                                                      .repsDoGrafico.length)
+                                          ? controller.repsDoGrafico[idx]
+                                          : null;
+                                      textoValor = (reps != null && reps > 0)
+                                          ? '$prefixo$pesoFormatado kg × $reps'
+                                          : '$prefixo$pesoFormatado kg';
+                                    }
 
                                     return LineTooltipItem(
-                                      '$textoCarga\n',
+                                      '$textoValor\n',
                                       const TextStyle(
                                         color: AppColors.accent,
                                         fontWeight: FontWeight.w900,
@@ -298,8 +330,11 @@ class ProgressoGraficoWidget extends StatelessWidget {
                                   showTitles: true,
                                   reservedSize: 40,
                                   getTitlesWidget: (value, meta) {
+                                    final label = isDuracao
+                                        ? '${value.toInt()}s'
+                                        : '${value.toInt()}kg';
                                     return Text(
-                                      '${value.toInt()}kg',
+                                      label,
                                       style: const TextStyle(
                                         color: AppColors.textDimmed,
                                         fontSize: 10,

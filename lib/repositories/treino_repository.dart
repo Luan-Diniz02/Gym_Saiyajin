@@ -1,4 +1,5 @@
 import '../database/db_helper.dart';
+import '../models/catalogo_exercicios.dart';
 import '../models/exercicio.dart';
 import '../models/ficha_treino.dart';
 import '../models/recorde_pessoal.dart';
@@ -18,6 +19,7 @@ class TreinoRepository {
       await db.transaction((txn) async {
         final int sessaoId = await txn.insert('sessoes', {
           'data': (sessao.data ?? DateTime.now()).toIso8601String(),
+          'hora_registrada': sessao.horaRegistrada ? 1 : 0,
           'nome_treino': sessao.nomeTreino,
           'duracao_segundos': sessao.duracaoSegundos,
           'descanso_total_segundos': sessao.descansoTotalSegundos,
@@ -28,19 +30,41 @@ class TreinoRepository {
             'sessao_id': sessaoId,
             'nome': exercicio.nome,
             'grupo': exercicio.grupo,
+            'tipo_metrica': exercicio.tipoMetrica.codigo,
           });
 
           for (final serie in exercicio.seriesDetalhes) {
-            if (serie.peso == null || serie.reps == null) {
-              throw ArgumentError(
-                'Serie invalida para o exercicio "${exercicio.nome}": peso e reps nao podem ser nulos ao salvar.',
-              );
+            if (exercicio.tipoMetrica.isDuracao) {
+              if (serie.duracaoSegundos == null || serie.duracaoSegundos! <= 0) {
+                throw ArgumentError(
+                  'Serie invalida para o exercicio "${exercicio.nome}": duracao deve ser maior que zero ao salvar.',
+                );
+              }
+            } else if (exercicio.tipoMetrica.isPesoCorporal) {
+              if (serie.reps == null || serie.reps! <= 0) {
+                throw ArgumentError(
+                  'Serie invalida para o exercicio "${exercicio.nome}": reps devem ser maiores que zero ao salvar.',
+                );
+              }
+            } else if (exercicio.tipoMetrica.isAssistido) {
+              if (serie.peso == null || serie.reps == null || serie.reps! <= 0) {
+                throw ArgumentError(
+                  'Serie invalida para o exercicio "${exercicio.nome}": carga assistida e reps nao podem ser nulos ao salvar.',
+                );
+              }
+            } else {
+              if (serie.peso == null || serie.reps == null) {
+                throw ArgumentError(
+                  'Serie invalida para o exercicio "${exercicio.nome}": peso e reps nao podem ser nulos ao salvar.',
+                );
+              }
             }
 
             await txn.insert('series', {
               'exercicio_id': exercicioId,
-              'peso': serie.peso,
-              'reps': serie.reps,
+              'peso': serie.peso ?? 0.0,
+              'reps': serie.reps ?? 0,
+              'duracao_segundos': serie.duracaoSegundos,
               'concluida': serie.concluida ? 1 : 0,
               'tipo': serie.tipo,
               'rir': serie.rir,
@@ -97,6 +121,7 @@ class TreinoRepository {
         seriesMap.putIfAbsent(exId, () => []).add(Serie(
           peso: (row['peso'] as num).toDouble(),
           reps: (row['reps'] as num).toInt(),
+          duracaoSegundos: (row['duracao_segundos'] as num?)?.toInt(),
           concluida: ((row['concluida'] as num).toInt()) == 1,
           tipo: (row['tipo'] as String?) ?? 'normal',
           rir: (row['rir'] as num?)?.toInt(),
@@ -111,6 +136,9 @@ class TreinoRepository {
         exerciciosMap.putIfAbsent(sessaoId, () => []).add(Exercicio(
           nome: row['nome'] as String,
           grupo: row['grupo'] as String,
+          tipoMetrica: TipoMetricaExercicio.fromCodigo(
+            row['tipo_metrica'] as String?,
+          ),
           seriesDetalhes: seriesMap[exId] ?? [],
         ));
       }
@@ -123,6 +151,7 @@ class TreinoRepository {
           SessaoTreino(
             id: sessaoId,
             data: DateTime.parse(row['data'] as String),
+            horaRegistrada: ((row['hora_registrada'] as num?)?.toInt() ?? 0) == 1,
             nomeTreino: row['nome_treino'] as String?,
             duracaoSegundos: (row['duracao_segundos'] as num?)?.toInt() ?? 0,
             descansoTotalSegundos:
@@ -147,6 +176,7 @@ class TreinoRepository {
         'sessoes',
         {
           'data': (sessao.data ?? DateTime.now()).toIso8601String(),
+          'hora_registrada': sessao.horaRegistrada ? 1 : 0,
           'nome_treino': sessao.nomeTreino,
           'duracao_segundos': sessao.duracaoSegundos,
           'descanso_total_segundos': sessao.descansoTotalSegundos,
@@ -218,6 +248,7 @@ class TreinoRepository {
 
           final int sessaoId = await txn.insert('sessoes', {
             'data': dataIso,
+            'hora_registrada': sessao.horaRegistrada ? 1 : 0,
             'nome_treino': sessao.nomeTreino,
             'duracao_segundos': sessao.duracaoSegundos,
             'descanso_total_segundos': sessao.descansoTotalSegundos,
@@ -228,6 +259,7 @@ class TreinoRepository {
               'sessao_id': sessaoId,
               'nome': exercicio.nome,
               'grupo': exercicio.grupo,
+              'tipo_metrica': exercicio.tipoMetrica.codigo,
             });
 
             for (final serie in exercicio.seriesDetalhes) {
@@ -235,6 +267,7 @@ class TreinoRepository {
                 'exercicio_id': exercicioId,
                 'peso': serie.peso ?? 0.0,
                 'reps': serie.reps ?? 0,
+                'duracao_segundos': serie.duracaoSegundos,
                 'concluida': serie.concluida ? 1 : 0,
                 'tipo': serie.tipo,
                 'rir': serie.rir,
@@ -278,6 +311,7 @@ class TreinoRepository {
       return seriesRows.map((row) => Serie(
         peso: (row['peso'] as num?)?.toDouble(),
         reps: (row['reps'] as num?)?.toInt(),
+        duracaoSegundos: (row['duracao_segundos'] as num?)?.toInt(),
         concluida: ((row['concluida'] as num?)?.toInt() ?? 0) == 1,
         tipo: (row['tipo'] as String?) ?? 'normal',
         rir: (row['rir'] as num?)?.toInt(),
@@ -298,14 +332,22 @@ class TreinoRepository {
       final Map<int, List<FichaExercicioItem>> itensPorFicha = {};
       for (final row in itensRows) {
         final fId = (row['ficha_id'] as num).toInt();
+        final nomeItem = row['nome'] as String? ?? '';
+        final tipoSalvo = TipoMetricaExercicio.fromCodigo(
+          row['tipo_metrica'] as String?,
+        );
+        final tipoResolvido = tipoSalvo.isPesoReps
+            ? CatalogoExercicios.obterTipoMetricaPadrao(nomeItem)
+            : tipoSalvo;
         itensPorFicha.putIfAbsent(fId, () => []).add(
           FichaExercicioItem(
             id: (row['id'] as num?)?.toInt(),
             fichaId: fId,
-            nome: row['nome'] as String? ?? '',
+            nome: nomeItem,
             grupo: row['grupo'] as String? ?? '',
             ordem: (row['ordem'] as num?)?.toInt() ?? 0,
             seriesPadrao: (row['series_padrao'] as num?)?.toInt() ?? 3,
+            tipoMetrica: tipoResolvido,
           ),
         );
       }
@@ -361,6 +403,7 @@ class TreinoRepository {
             'grupo': item.grupo.trim(),
             'ordem': i,
             'series_padrao': item.seriesPadrao,
+            'tipo_metrica': item.tipoMetrica.codigo,
           });
         }
 
@@ -426,6 +469,7 @@ class TreinoRepository {
               'grupo': item.grupo.trim(),
               'ordem': i,
               'series_padrao': item.seriesPadrao,
+              'tipo_metrica': item.tipoMetrica.codigo,
             });
           }
 
@@ -448,8 +492,10 @@ class TreinoRepository {
         SELECT 
           e.nome as ex_nome,
           e.grupo as ex_grupo,
+          e.tipo_metrica as ex_tipo_metrica,
           s.peso as peso,
           s.reps as reps,
+          s.duracao_segundos as duracao_segundos,
           sess.data as sessao_data,
           sess.id as sessao_id
         FROM series s
@@ -457,10 +503,6 @@ class TreinoRepository {
         JOIN sessoes sess ON e.sessao_id = sess.id
         WHERE s.concluida = 1 
           AND (s.tipo IS NULL OR s.tipo != 'warmup')
-          AND s.peso IS NOT NULL 
-          AND s.peso > 0 
-          AND s.reps IS NOT NULL 
-          AND s.reps > 0
         ORDER BY sess.data ASC, s.id ASC
       ''');
 
@@ -473,32 +515,48 @@ class TreinoRepository {
         if (nome.isEmpty) continue;
         final chave = nome.toLowerCase();
         final grupo = (row['ex_grupo'] as String? ?? '').trim();
-        final peso = (row['peso'] as num).toDouble();
-        final reps = (row['reps'] as num).toInt();
+        final tipoMetrica = TipoMetricaExercicio.fromCodigo(
+          row['ex_tipo_metrica'] as String?,
+        );
+        final peso = (row['peso'] as num?)?.toDouble() ?? 0.0;
+        final reps = (row['reps'] as num?)?.toInt() ?? 0;
+        final duracao = (row['duracao_segundos'] as num?)?.toInt() ?? 0;
         final sessaoId = (row['sessao_id'] as num?)?.toInt();
         final dataStr = row['sessao_data'] as String?;
         final data = dataStr != null ? DateTime.tryParse(dataStr) : null;
 
-        final umRM = RecordePessoal.calcular1RM(peso, reps);
+        final valida = switch (tipoMetrica) {
+          TipoMetricaExercicio.duracao => duracao > 0,
+          TipoMetricaExercicio.pesoCorporal => reps > 0 && peso >= 0,
+          TipoMetricaExercicio.assistido => reps > 0 && peso >= 0,
+          TipoMetricaExercicio.pesoReps => peso > 0 && reps > 0,
+        };
+        if (!valida) continue;
 
         final acumulador = mapaRecordes.putIfAbsent(
           chave,
-          () => _RecordeAcumulador(nomeOriginal: nome, grupo: grupo),
+          () => _RecordeAcumulador(
+            nomeOriginal: nome,
+            grupo: grupo,
+            tipoMetrica: tipoMetrica,
+          ),
         );
 
         acumulador.atualizar(
           peso: peso,
           reps: reps,
-          umRM: umRM,
+          duracaoSegundos: duracao,
+          tipoMetrica: tipoMetrica,
           data: data,
           sessaoId: sessaoId,
           grupo: grupo.isNotEmpty ? grupo : null,
         );
       }
 
-      final List<RecordePessoal> recordes = mapaRecordes.values.map((ac) {
-        return ac.construir();
-      }).toList();
+      final List<RecordePessoal> recordes = mapaRecordes.values
+          .where((ac) => ac.temRegistro)
+          .map((ac) => ac.construir())
+          .toList();
 
       recordes.sort((a, b) => a.exercicioNome.toLowerCase().compareTo(b.exercicioNome.toLowerCase()));
       return recordes;
@@ -518,8 +576,10 @@ class TreinoRepository {
         SELECT 
           e.nome as ex_nome,
           e.grupo as ex_grupo,
+          e.tipo_metrica as ex_tipo_metrica,
           s.peso as peso,
           s.reps as reps,
+          s.duracao_segundos as duracao_segundos,
           sess.data as sessao_data,
           sess.id as sessao_id
         FROM series s
@@ -528,39 +588,52 @@ class TreinoRepository {
         WHERE LOWER(TRIM(e.nome)) = LOWER(TRIM(?))
           AND s.concluida = 1 
           AND (s.tipo IS NULL OR s.tipo != 'warmup')
-          AND s.peso IS NOT NULL 
-          AND s.peso > 0 
-          AND s.reps IS NOT NULL 
-          AND s.reps > 0
         ORDER BY sess.data ASC, s.id ASC
       ''', [nomeTrimmed]);
 
       if (rows.isEmpty) return null;
 
+      final tipoInicial = TipoMetricaExercicio.fromCodigo(
+        rows.last['ex_tipo_metrica'] as String?,
+      );
       final acumulador = _RecordeAcumulador(
         nomeOriginal: nomeTrimmed,
         grupo: (rows.first['ex_grupo'] as String? ?? '').trim(),
+        tipoMetrica: tipoInicial,
       );
 
       for (final row in rows) {
-        final peso = (row['peso'] as num).toDouble();
-        final reps = (row['reps'] as num).toInt();
+        final tipoMetrica = TipoMetricaExercicio.fromCodigo(
+          row['ex_tipo_metrica'] as String?,
+        );
+        final peso = (row['peso'] as num?)?.toDouble() ?? 0.0;
+        final reps = (row['reps'] as num?)?.toInt() ?? 0;
+        final duracao = (row['duracao_segundos'] as num?)?.toInt() ?? 0;
         final sessaoId = (row['sessao_id'] as num?)?.toInt();
         final dataStr = row['sessao_data'] as String?;
         final data = dataStr != null ? DateTime.tryParse(dataStr) : null;
         final grupo = (row['ex_grupo'] as String? ?? '').trim();
 
-        final umRM = RecordePessoal.calcular1RM(peso, reps);
+        final valida = switch (tipoMetrica) {
+          TipoMetricaExercicio.duracao => duracao > 0,
+          TipoMetricaExercicio.pesoCorporal => reps > 0 && peso >= 0,
+          TipoMetricaExercicio.assistido => reps > 0 && peso >= 0,
+          TipoMetricaExercicio.pesoReps => peso > 0 && reps > 0,
+        };
+        if (!valida) continue;
+
         acumulador.atualizar(
           peso: peso,
           reps: reps,
-          umRM: umRM,
+          duracaoSegundos: duracao,
+          tipoMetrica: tipoMetrica,
           data: data,
           sessaoId: sessaoId,
           grupo: grupo.isNotEmpty ? grupo : null,
         );
       }
 
+      if (!acumulador.temRegistro) return null;
       return acumulador.construir();
     } catch (_) {
       return null;
@@ -662,6 +735,8 @@ class TreinoRepository {
 class _RecordeAcumulador {
   String nomeOriginal;
   String grupo;
+  TipoMetricaExercicio tipoMetrica;
+  bool temRegistro = false;
   double cargaMaxima = 0.0;
   int repsCargaMaxima = 0;
   DateTime? dataCargaMaxima;
@@ -670,18 +745,28 @@ class _RecordeAcumulador {
   double peso1RM = 0.0;
   int reps1RM = 0;
   DateTime? data1RM;
+
+  int duracaoMaximaSegundos = 0;
+  double pesoDuracaoMaxima = 0.0;
+  DateTime? dataDuracaoMaxima;
   int? sessaoId;
 
-  _RecordeAcumulador({required this.nomeOriginal, required this.grupo});
+  _RecordeAcumulador({
+    required this.nomeOriginal,
+    required this.grupo,
+    this.tipoMetrica = TipoMetricaExercicio.pesoReps,
+  });
 
   void atualizar({
     required double peso,
     required int reps,
-    required double umRM,
+    int duracaoSegundos = 0,
+    required TipoMetricaExercicio tipoMetrica,
     DateTime? data,
     int? sessaoId,
     String? grupo,
   }) {
+    this.tipoMetrica = tipoMetrica;
     if (grupo != null && grupo.isNotEmpty) {
       this.grupo = grupo;
     }
@@ -689,12 +774,70 @@ class _RecordeAcumulador {
       this.sessaoId = sessaoId;
     }
 
-    if (RecordePessoal.bateuCarga(
-      peso: peso,
-      reps: reps,
-      baseCarga: cargaMaxima,
-      baseReps: repsCargaMaxima,
-    )) {
+    if (tipoMetrica.isDuracao) {
+      if (duracaoSegundos <= 0) return;
+      if (!temRegistro ||
+          RecordePessoal.bateuDuracao(
+            duracaoSegundos: duracaoSegundos,
+            peso: peso,
+            baseDuracaoSegundos: duracaoMaximaSegundos,
+            basePeso: pesoDuracaoMaxima,
+          )) {
+        duracaoMaximaSegundos = duracaoSegundos;
+        pesoDuracaoMaxima = peso;
+        dataDuracaoMaxima = data;
+      }
+      temRegistro = true;
+      return;
+    }
+
+    if (tipoMetrica.isAssistido) {
+      if (reps <= 0 || peso < 0) return;
+      if (!temRegistro ||
+          RecordePessoal.bateuAssistido(
+            peso: peso,
+            reps: reps,
+            baseCarga: cargaMaxima,
+            baseReps: repsCargaMaxima,
+          )) {
+        cargaMaxima = peso;
+        repsCargaMaxima = reps;
+        dataCargaMaxima = data;
+      }
+      temRegistro = true;
+      return;
+    }
+
+    if (tipoMetrica.isPesoCorporal) {
+      if (reps <= 0 || peso < 0) return;
+      if (!temRegistro ||
+          peso > cargaMaxima ||
+          (peso == cargaMaxima && reps > repsCargaMaxima)) {
+        cargaMaxima = peso;
+        repsCargaMaxima = reps;
+        dataCargaMaxima = data;
+      }
+      if (peso > 0) {
+        final umRM = RecordePessoal.calcular1RM(peso, reps);
+        if (umRM > umRepMaxEstimado) {
+          umRepMaxEstimado = umRM;
+          peso1RM = peso;
+          reps1RM = reps;
+          data1RM = data;
+        }
+      }
+      temRegistro = true;
+      return;
+    }
+
+    final umRM = RecordePessoal.calcular1RM(peso, reps);
+    if (!temRegistro ||
+        RecordePessoal.bateuCarga(
+          peso: peso,
+          reps: reps,
+          baseCarga: cargaMaxima,
+          baseReps: repsCargaMaxima,
+        )) {
       cargaMaxima = peso;
       repsCargaMaxima = reps;
       dataCargaMaxima = data;
@@ -706,10 +849,11 @@ class _RecordeAcumulador {
       reps1RM = reps;
       data1RM = data;
     }
+    temRegistro = true;
   }
 
   RecordePessoal construir() {
-    DateTime? dataFinal = data1RM ?? dataCargaMaxima;
+    DateTime? dataFinal = dataDuracaoMaxima ?? data1RM ?? dataCargaMaxima;
     if (dataCargaMaxima != null && data1RM != null) {
       dataFinal = dataCargaMaxima!.isAfter(data1RM!) ? dataCargaMaxima : data1RM;
     }
@@ -717,11 +861,14 @@ class _RecordeAcumulador {
     return RecordePessoal(
       exercicioNome: nomeOriginal,
       grupo: grupo,
+      tipoMetrica: tipoMetrica,
       cargaMaxima: cargaMaxima,
       repsCargaMaxima: repsCargaMaxima,
       umRepMaxEstimado: umRepMaxEstimado,
       peso1RM: peso1RM,
       reps1RM: reps1RM,
+      duracaoMaximaSegundos: duracaoMaximaSegundos,
+      pesoDuracaoMaxima: pesoDuracaoMaxima,
       dataRecorde: dataFinal,
       sessaoId: sessaoId,
     );

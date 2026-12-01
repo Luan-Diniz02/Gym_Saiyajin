@@ -1,3 +1,5 @@
+import 'exercicio.dart';
+
 /// Classificação biomecânica das séries de musculação (padrão Hevy/Strong).
 enum TipoSerie {
   normal(
@@ -56,6 +58,7 @@ enum TipoSerie {
 class Serie {
   double? peso;
   int? reps;
+  int? duracaoSegundos;
   bool concluida;
   String tipo;
   int? rir;
@@ -63,10 +66,62 @@ class Serie {
   Serie({
     this.peso,
     this.reps,
+    this.duracaoSegundos,
     this.concluida = false,
     String? tipo,
     this.rir,
   }) : tipo = TipoSerie.fromCodigo(tipo).codigo;
+
+  /// Formata uma duração em segundos para exibição legível (ex.: `'45s'`, `'1m'`, `'1m 30s'`).
+  static String formatarDuracao(int segundos) {
+    if (segundos <= 0) return '0s';
+    final min = segundos ~/ 60;
+    final seg = segundos % 60;
+    if (min == 0) return '${seg}s';
+    if (seg == 0) return '${min}m';
+    return '${min}m ${seg.toString().padLeft(2, '0')}s';
+  }
+
+  /// Formata duração em estilo cronômetro (`mm:ss`, ex.: `'01:30'`).
+  static String formatarDuracaoCronometro(int segundos) {
+    final safe = segundos < 0 ? 0 : segundos;
+    final min = safe ~/ 60;
+    final seg = safe % 60;
+    return '${min.toString().padLeft(2, '0')}:${seg.toString().padLeft(2, '0')}';
+  }
+
+  /// Converte texto digitado pelo usuário (`'90'`, `'1:30'`, `'01:05'`) em segundos.
+  static int? parseDuracaoParaSegundos(String texto) {
+    final limpo = texto.trim();
+    if (limpo.isEmpty) return null;
+    if (limpo.contains(':')) {
+      final partes = limpo.split(':');
+      if (partes.length != 2) return null;
+      final min = int.tryParse(partes[0].trim());
+      final seg = int.tryParse(partes[1].trim());
+      if (min == null || seg == null || min < 0 || seg < 0) return null;
+      return (min * 60) + seg;
+    }
+    final seg = int.tryParse(limpo);
+    if (seg == null || seg < 0) return null;
+    return seg;
+  }
+
+  /// Verifica se os campos obrigatórios da série estão preenchidos de forma válida para [tipoMetrica].
+  bool isValidaParaTipo(TipoMetricaExercicio tipoMetrica) {
+    switch (tipoMetrica) {
+      case TipoMetricaExercicio.pesoReps:
+        return peso != null && reps != null && peso! > 0 && reps! > 0;
+      case TipoMetricaExercicio.duracao:
+        return duracaoSegundos != null &&
+            duracaoSegundos! > 0 &&
+            (peso == null || peso! >= 0);
+      case TipoMetricaExercicio.pesoCorporal:
+        return reps != null && reps! > 0 && (peso == null || peso! >= 0);
+      case TipoMetricaExercicio.assistido:
+        return reps != null && reps! > 0 && peso != null && peso! >= 0;
+    }
+  }
 
   /// Calcula o número sequencial da série de trabalho (1, 2, 3...) ignorando
   /// as séries de aquecimento anteriores na mesma lista (padrão Hevy/Strong).
@@ -137,6 +192,7 @@ class Serie {
     return Serie(
       peso: peso,
       reps: reps,
+      duracaoSegundos: duracaoSegundos,
       concluida: concluida,
       tipo: tipo,
       rir: rir,
@@ -146,6 +202,7 @@ class Serie {
   Serie copyWith({
     double? peso,
     int? reps,
+    int? duracaoSegundos,
     bool? concluida,
     String? tipo,
     int? rir,
@@ -154,6 +211,7 @@ class Serie {
     return Serie(
       peso: peso ?? this.peso,
       reps: reps ?? this.reps,
+      duracaoSegundos: duracaoSegundos ?? this.duracaoSegundos,
       concluida: concluida ?? this.concluida,
       tipo: tipo ?? this.tipo,
       rir: limparRir ? null : (rir ?? this.rir),
@@ -164,6 +222,7 @@ class Serie {
     return {
       'peso': peso,
       'reps': reps,
+      if (duracaoSegundos != null) 'duracaoSegundos': duracaoSegundos,
       'concluida': concluida,
       'tipo': tipo,
       if (rir != null) 'rir': rir,
@@ -174,6 +233,7 @@ class Serie {
     return Serie(
       peso: (json['peso'] as num?)?.toDouble(),
       reps: (json['reps'] as num?)?.toInt(),
+      duracaoSegundos: (json['duracaoSegundos'] as num?)?.toInt(),
       concluida: (json['concluida'] as bool?) ?? false,
       tipo: (json['tipo'] as String?) ?? 'normal',
       rir: (json['rir'] as num?)?.toInt(),

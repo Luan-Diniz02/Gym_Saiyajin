@@ -210,6 +210,7 @@ class PoderLuta {
     double volumeAcumulado = 0.0;
     for (final sessao in historico) {
       for (final ex in sessao.exerciciosConcluidosHoje) {
+        if (ex.tipoMetrica.isDuracao || ex.tipoMetrica.isAssistido) continue;
         for (final serie in ex.seriesDetalhes) {
           if (serie.concluida && (serie.peso ?? 0) > 0 && (serie.reps ?? 0) > 0) {
             volumeAcumulado += (serie.peso! * serie.reps!);

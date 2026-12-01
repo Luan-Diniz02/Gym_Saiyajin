@@ -1294,6 +1294,40 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
                           color: AppColors.textLight,
                         ),
                       ),
+                      if (diaTreino.sessao.intervaloHorarioFormatado != null)
+                        Container(
+                          key: Key(
+                            'badge-horario-sessao-${diaTreino.sessao.id ?? diaTreino.dataLabel}',
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppColors.cardBorder),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.schedule_rounded,
+                                size: 11,
+                                color: AppColors.accent,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                diaTreino.sessao.intervaloHorarioFormatado!,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textDimmed,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       if (diaTreino.sessao.nomeTreino != null &&
                           diaTreino.sessao.nomeTreino!.trim().isNotEmpty)
                         Container(

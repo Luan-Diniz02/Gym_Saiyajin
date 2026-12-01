@@ -1,3 +1,5 @@
+import 'exercicio.dart';
+
 /// Metadados enriquecidos e caminhos de mídia offline para exercícios do catálogo.
 ///
 /// As miniaturas (180×180 `.jpg`) e animações (180×180 `.gif`) são provenientes do
@@ -10,6 +12,7 @@ class InfoExercicioCatalogo {
   final String musculoAlvo;
   final List<String> musculosSecundarios;
   final List<String> instrucoes;
+  final TipoMetricaExercicio tipoMetrica;
 
   const InfoExercicioCatalogo({
     required this.nome,
@@ -19,6 +22,7 @@ class InfoExercicioCatalogo {
     required this.musculoAlvo,
     required this.musculosSecundarios,
     required this.instrucoes,
+    this.tipoMetrica = TipoMetricaExercicio.pesoReps,
   });
 
   String get thumbAsset => 'assets/exercises/thumbs/$codigoMidia.jpg';
@@ -242,6 +246,7 @@ class CatalogoExercicios {
       grupo: 'PEITO',
       codigoMidia: '0662-I4hDWkc',
       equipamento: 'Peso Corporal',
+      tipoMetrica: TipoMetricaExercicio.pesoCorporal,
       musculoAlvo: 'Peitoral Maior',
       musculosSecundarios: ['Tríceps', 'Deltoide Anterior', 'Core'],
       instrucoes: [
@@ -322,6 +327,7 @@ class CatalogoExercicios {
       grupo: 'COSTAS',
       codigoMidia: '0652-lBDjFxJ',
       equipamento: 'Peso Corporal',
+      tipoMetrica: TipoMetricaExercicio.pesoCorporal,
       musculoAlvo: 'Latíssimo do Dorso (Dorsal)',
       musculosSecundarios: ['Bíceps', 'Antebraço', 'Core'],
       instrucoes: [
@@ -1156,6 +1162,7 @@ class CatalogoExercicios {
       grupo: 'TRÍCEPS',
       codigoMidia: '0129-RrLske5',
       equipamento: 'Peso Corporal / Banco',
+      tipoMetrica: TipoMetricaExercicio.pesoCorporal,
       musculoAlvo: 'Tríceps Braquial',
       musculosSecundarios: ['Deltoide Anterior', 'Peitoral Maior'],
       instrucoes: [
@@ -1286,6 +1293,7 @@ class CatalogoExercicios {
       grupo: 'ABDÔMEN',
       codigoMidia: '0274-TFqbd8t',
       equipamento: 'Peso Corporal',
+      tipoMetrica: TipoMetricaExercicio.pesoCorporal,
       musculoAlvo: 'Reto Abdominal (Superior)',
       musculosSecundarios: ['Oblíquos'],
       instrucoes: [
@@ -1312,6 +1320,7 @@ class CatalogoExercicios {
       grupo: 'ABDÔMEN',
       codigoMidia: '2135-VBAWRPG',
       equipamento: 'Peso Corporal / Anilha',
+      tipoMetrica: TipoMetricaExercicio.duracao,
       musculoAlvo: 'Core & Reto Abdominal',
       musculosSecundarios: ['Transverso Abdominal', 'Ombros', 'Lombar'],
       instrucoes: [
@@ -1325,6 +1334,7 @@ class CatalogoExercicios {
       grupo: 'ABDÔMEN',
       codigoMidia: '3544-5VXmnV5',
       equipamento: 'Peso Corporal',
+      tipoMetrica: TipoMetricaExercicio.duracao,
       musculoAlvo: 'Oblíquos & Core',
       musculosSecundarios: ['Quadrado Lombar', 'Glúteo Médio'],
       instrucoes: [
@@ -1338,6 +1348,7 @@ class CatalogoExercicios {
       grupo: 'ABDÔMEN',
       codigoMidia: '0620-WhuFnR7',
       equipamento: 'Banco / Solo',
+      tipoMetrica: TipoMetricaExercicio.pesoCorporal,
       musculoAlvo: 'Reto Abdominal (Inferior)',
       musculosSecundarios: ['Flexores do Quadril'],
       instrucoes: [
@@ -1598,8 +1609,18 @@ class CatalogoExercicios {
     return null;
   }
 
+  /// Retorna o [TipoMetricaExercicio] padrão do catálogo para um exercício,
+  /// usando `pesoReps` como fallback caso não esteja listado.
+  static TipoMetricaExercicio obterTipoMetricaPadrao(String nome) {
+    return buscarPorNome(nome)?.tipoMetrica ?? TipoMetricaExercicio.pesoReps;
+  }
+
   /// Lista no formato [{'nome': ..., 'grupo': ...}] compatível com SelecaoExercicioModal.
   static List<Map<String, String>> get listaPadraoMap => exerciciosPadrao
-      .map((e) => {'nome': e.nome, 'grupo': e.grupo})
+      .map((e) => {
+            'nome': e.nome,
+            'grupo': e.grupo,
+            'tipoMetrica': e.tipoMetrica.codigo,
+          })
       .toList();
 }

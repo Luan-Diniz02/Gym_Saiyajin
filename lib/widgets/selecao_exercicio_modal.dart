@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../controllers/treino_controller.dart';
 import '../models/catalogo_exercicios.dart';
+import '../models/exercicio.dart';
 import '../services/exercicio_custom_midia_service.dart';
 import '../theme/app_colors.dart';
 import 'exercicio_midia_widget.dart';
@@ -135,6 +136,9 @@ class _SelecaoExercicioModalState extends State<SelecaoExercicioModal> {
     final nomeCtrl = TextEditingController(text: nomeInicial);
     String grupoEscolhido =
         grupoInicial.trim().isNotEmpty ? grupoInicial.trim().toUpperCase() : 'PEITO';
+    TipoMetricaExercicio tipoMetricaEscolhido = isEdicao
+        ? widget.controller.resolverTipoMetrica(nomeInicial)
+        : TipoMetricaExercicio.pesoReps;
     const linha1Grupos = ['PEITO', 'COSTAS', 'PERNAS', 'OMBROS'];
     const linha2Grupos = ['BÍCEPS', 'TRÍCEPS', 'ABDÔMEN', 'OUTROS'];
 
@@ -448,6 +452,62 @@ class _SelecaoExercicioModalState extends State<SelecaoExercicioModal> {
                       buildLinhaGrupos(linha2Grupos),
                       const SizedBox(height: 16),
                       const Text(
+                        'TIPO DE MÉTRICA',
+                        style: TextStyle(
+                          color: AppColors.textDimmed,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.7,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: TipoMetricaExercicio.values.map((metrica) {
+                          final isSel = tipoMetricaEscolhido == metrica;
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () {
+                              setDialogState(
+                                () => tipoMetricaEscolhido = metrica,
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isSel
+                                    ? AppColors.primary.withValues(alpha: 0.16)
+                                    : AppColors.background,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isSel
+                                      ? AppColors.primary
+                                      : AppColors.cardBorder,
+                                  width: isSel ? 1.4 : 1.0,
+                                ),
+                              ),
+                              child: Text(
+                                metrica.label,
+                                style: TextStyle(
+                                  color: isSel
+                                      ? AppColors.primary
+                                      : AppColors.textLight,
+                                  fontSize: 11,
+                                  fontWeight: isSel
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
                         'IMAGEM / GIF DE EXECUÇÃO (OPCIONAL)',
                         style: TextStyle(
                           color: AppColors.textDimmed,
@@ -646,6 +706,7 @@ class _SelecaoExercicioModalState extends State<SelecaoExercicioModal> {
                             Navigator.pop(dialogContext, {
                               'nome': novoNome,
                               'grupo': grupoEscolhido,
+                              'tipoMetrica': tipoMetricaEscolhido.codigo,
                             });
                           }
                         },
@@ -673,6 +734,9 @@ class _SelecaoExercicioModalState extends State<SelecaoExercicioModal> {
     if (!mounted || resultado == null) return;
     final novoNome = resultado['nome'] ?? '';
     final novoGrupo = resultado['grupo'] ?? '';
+    final novoTipoMetrica = TipoMetricaExercicio.fromCodigo(
+      resultado['tipoMetrica'],
+    );
     if (novoNome.isEmpty || novoGrupo.isEmpty) return;
 
     if (isEdicao) {
@@ -680,6 +744,7 @@ class _SelecaoExercicioModalState extends State<SelecaoExercicioModal> {
         nomeAntigo: nomeInicial,
         novoNome: novoNome,
         novoGrupo: novoGrupo,
+        novoTipoMetrica: novoTipoMetrica,
       );
       if (!mounted) return;
       setState(() {});
@@ -693,6 +758,7 @@ class _SelecaoExercicioModalState extends State<SelecaoExercicioModal> {
       await widget.controller.salvarNovoExercicioCustomizado(
         novoNome,
         novoGrupo,
+        tipoMetrica: novoTipoMetrica,
       );
       if (!mounted) return;
       Navigator.pop(context);

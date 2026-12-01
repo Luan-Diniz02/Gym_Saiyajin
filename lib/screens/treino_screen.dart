@@ -15,10 +15,12 @@ import '../widgets/cronometro_widget.dart';
 import '../widgets/compartilhar_card_modal.dart';
 import '../widgets/exercicio_midia_widget.dart';
 import '../widgets/gerenciar_fichas_modal.dart';
+import '../widgets/historico_card_widget.dart';
 import '../widgets/ki_aura_icon.dart';
 import '../widgets/kinto_un_icon.dart';
 import '../widgets/modal_encerrar_treino.dart';
 import '../widgets/saiyajin_date_picker_modal.dart';
+import '../widgets/saiyajin_time_picker.dart';
 import '../widgets/selecao_exercicio_modal.dart';
 import '../widgets/serie_row_widget.dart';
 
@@ -197,6 +199,18 @@ class _TreinoScreenState extends State<TreinoScreen> {
     }
   }
 
+  Future<void> _selecionarHorarioSessao() async {
+    final horarioAtual = TimeOfDay.fromDateTime(_controller.dataSessao);
+    final escolhido = await SaiyajinTimePicker.show(
+      context: context,
+      initialTime: horarioAtual,
+    );
+
+    if (escolhido != null) {
+      _controller.alterarHorarioSessao(escolhido.hour, escolhido.minute);
+    }
+  }
+
   void _abrirGerenciarFichas() {
     showDialog(
       context: context,
@@ -208,7 +222,7 @@ class _TreinoScreenState extends State<TreinoScreen> {
     final atual = _controller.exercicioAtual;
     if (atual != null) {
       final temSerieFeita = atual.seriesDetalhes
-          .any((s) => s.concluida || (s.peso != null && s.reps != null));
+          .any((s) => s.concluida || s.isValidaParaTipo(atual.tipoMetrica));
       if (temSerieFeita) {
         final bool? salvarAtual = await showDialog<bool>(
           context: context,
@@ -750,55 +764,99 @@ class _TreinoScreenState extends State<TreinoScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    InkWell(
-                      onTap: _selecionarDataSessao,
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        InkWell(
+                          onTap: _selecionarDataSessao,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: AppColors.primary.withValues(alpha: 0.5),
-                            width: 1.5,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: AppColors.primary.withValues(alpha: 0.5),
+                                width: 1.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.primary.withValues(alpha: 0.1),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.calendar_today,
+                                  size: 15,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  _controller.dataSessaoFormatada,
+                                  style: const TextStyle(
+                                    color: AppColors.textLight,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                const Icon(
+                                  Icons.arrow_drop_down,
+                                  size: 18,
+                                  color: AppColors.primary,
+                                ),
+                              ],
+                            ),
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.1),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.calendar_today,
-                              size: 16,
-                              color: AppColors.primary,
+                        const SizedBox(width: 8),
+                        InkWell(
+                          key: const Key('btn-horario-sessao'),
+                          onTap: _selecionarHorarioSessao,
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 8,
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              _controller.dataSessaoFormatada,
-                              style: const TextStyle(
-                                color: AppColors.textLight,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: AppColors.cardBorder,
+                                width: 1.2,
                               ),
                             ),
-                            const SizedBox(width: 4),
-                            const Icon(
-                              Icons.arrow_drop_down,
-                              size: 18,
-                              color: AppColors.primary,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.schedule_rounded,
+                                  size: 15,
+                                  color: AppColors.accent,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  _controller.horarioSessaoFormatado,
+                                  style: const TextStyle(
+                                    color: AppColors.textLight,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                     if (_controller.nomeTreino != null)
                       Flexible(
@@ -1595,48 +1653,9 @@ class _TreinoScreenState extends State<TreinoScreen> {
                               ),
                             ],
                           ),
-                          Row(
-                            children: [
-                              if (serieData.rir != null) ...[
-                                Container(
-                                  margin: const EdgeInsets.only(right: 10),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 1.5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surface,
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: AppColors.cardBorder,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    serieData.rirLabel!,
-                                    style: const TextStyle(
-                                      color: AppColors.textDimmed,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              Text(
-                                '${serieData.reps ?? '-'} reps',
-                                style: const TextStyle(
-                                  color: AppColors.textLight,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Text(
-                                '${serieData.peso ?? '-'} kg',
-                                style: const TextStyle(
-                                  color: AppColors.accent,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
+                          HistoricoCardWidget.buildMetricasSerieWidget(
+                            exercicio,
+                            serieData,
                           ),
                         ],
                       ),

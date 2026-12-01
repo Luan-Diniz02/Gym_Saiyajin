@@ -65,7 +65,7 @@ class BackupService {
 
       final Map<String, dynamic> backupData = {
         'app': 'Gym Saiyajin',
-        'versao_backup': 2,
+        'versao_backup': 3,
         'data_exportacao': DateTime.now().toIso8601String(),
         'total_sessoes': sessoes.length,
         'total_fichas': fichas.length,

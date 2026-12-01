@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../models/catalogo_exercicios.dart';
 import '../models/exercicio.dart';
 import '../models/ficha_treino.dart';
 import '../models/recorde_pessoal.dart';
@@ -79,8 +80,12 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
   double calcularVolumeSessao({bool incluirAtual = true}) {
     double volumeTotal = _sessaoTreino.volumeTotal;
 
-    if (incluirAtual && _sessaoTreino.exercicioAtual != null) {
-      for (final serie in _sessaoTreino.exercicioAtual!.seriesDetalhes) {
+    final atual = _sessaoTreino.exercicioAtual;
+    if (incluirAtual &&
+        atual != null &&
+        !atual.tipoMetrica.isDuracao &&
+        !atual.tipoMetrica.isAssistido) {
+      for (final serie in atual.seriesDetalhes) {
         final peso = serie.peso ?? 0.0;
         final reps = serie.reps ?? 0;
         if ((serie.concluida || (serie.peso != null && serie.reps != null)) &&
@@ -129,6 +134,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
   bool _isTimerRodando = false;
   int _descansoFinalizadoEvento = 0;
   DateTime _dataSessao = DateTime.now();
+  bool _horaSessaoEditadaManualmente = false;
 
   /// Notifier isolado para atualização a cada 1s da duração geral do treino sem rebuild da tela.
   final ValueNotifier<int> duracaoTreinoNotifier = ValueNotifier<int>(0);
@@ -160,6 +166,15 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
 
   final TextInputFormatter _repsInputFormatter =
       FilteringTextInputFormatter.digitsOnly;
+
+  final TextInputFormatter _duracaoInputFormatter =
+      TextInputFormatter.withFunction((oldValue, newValue) {
+        final texto = newValue.text;
+        if (texto.isEmpty || RegExp(r'^\d{0,4}(:\d{0,2})?$').hasMatch(texto)) {
+          return newValue;
+        }
+        return oldValue;
+      });
 
   int get tempoDescansoPadrao => _tempoDescansoPadrao;
   int get tempoAtual => _tempoAtual;
@@ -226,6 +241,8 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     return '$dia/$mes/$ano';
   }
 
+  String get horarioSessaoFormatado => SessaoTreino.formatarHoraMinuto(_dataSessao);
+
   Exercicio? get exercicioAtual => _sessaoTreino.exercicioAtual;
   bool get temExercicioEmAndamento => _sessaoTreino.exercicioAtual != null;
   List<Exercicio> get exerciciosConcluidosHoje =>
@@ -233,6 +250,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
 
   TextInputFormatter get pesoInputFormatter => _pesoInputFormatter;
   TextInputFormatter get repsInputFormatter => _repsInputFormatter;
+  TextInputFormatter get duracaoInputFormatter => _duracaoInputFormatter;
 
   String get tempoFormatado {
     final minutos = _tempoAtual ~/ 60;
@@ -249,13 +267,41 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void alterarDataSessao(DateTime novaData) {
-    _dataSessao = DateTime(novaData.year, novaData.month, novaData.day);
+    _dataSessao = DateTime(
+      novaData.year,
+      novaData.month,
+      novaData.day,
+      _dataSessao.hour,
+      _dataSessao.minute,
+    );
+    notifyListeners();
+  }
+
+  void alterarHorarioSessao(int hora, int minuto) {
+    _dataSessao = DateTime(
+      _dataSessao.year,
+      _dataSessao.month,
+      _dataSessao.day,
+      hora.clamp(0, 23),
+      minuto.clamp(0, 59),
+    );
+    _horaSessaoEditadaManualmente = true;
     notifyListeners();
   }
 
   void iniciarTreinoSeNecessario() {
     if (_inicioTreino == null) {
-      _inicioTreino = DateTime.now();
+      final agora = DateTime.now();
+      _inicioTreino = agora;
+      if (!_horaSessaoEditadaManualmente) {
+        _dataSessao = DateTime(
+          _dataSessao.year,
+          _dataSessao.month,
+          _dataSessao.day,
+          agora.hour,
+          agora.minute,
+        );
+      }
       _tempoPausadoTotal = Duration.zero;
       _inicioPausaAtual = null;
       _treinoPausado = false;
@@ -328,29 +374,62 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     return series.last;
   }
 
+  /// Resolve o [TipoMetricaExercicio] de um exercício considerando:
+  /// 1. tipo explícito informado (ex.: ficha salva);
+  /// 2. preferência salva em exercícios customizados;
+  /// 3. classificação padrão do catálogo offline.
+  TipoMetricaExercicio resolverTipoMetrica(
+    String nomeExercicio, {
+    TipoMetricaExercicio? explicito,
+  }) {
+    if (explicito != null && !explicito.isPesoReps) return explicito;
+    final chave = nomeExercicio.trim().toLowerCase();
+    for (final item in _exerciciosCustomizados) {
+      if ((item['nome'] ?? '').trim().toLowerCase() == chave) {
+        final codigo = item['tipoMetrica'];
+        if (codigo != null && codigo.isNotEmpty) {
+          return TipoMetricaExercicio.fromCodigo(codigo);
+        }
+      }
+    }
+    return CatalogoExercicios.obterTipoMetricaPadrao(nomeExercicio);
+  }
+
   void iniciarNovoExercicio(
     String nome,
     String grupo, {
     int quantidadeSeries = 1,
+    TipoMetricaExercicio? tipoMetrica,
   }) {
     iniciarTreinoSeNecessario();
     final qte = quantidadeSeries > 0 ? quantidadeSeries : 1;
+    final metricaResolvida = resolverTipoMetrica(nome, explicito: tipoMetrica);
     _sessaoTreino.exercicioAtual = Exercicio(
       nome: nome,
       grupo: grupo,
+      tipoMetrica: metricaResolvida,
       seriesDetalhes: List.generate(qte, (_) => Serie()),
     );
     unawaited(carregarSeriesAnteriores(nome));
     notifyListeners();
   }
 
-  void substituirExercicioAtual(String novoNome, String novoGrupo) {
+  void substituirExercicioAtual(
+    String novoNome,
+    String novoGrupo, {
+    TipoMetricaExercicio? tipoMetrica,
+  }) {
     final atual = _sessaoTreino.exercicioAtual;
     if (atual == null) return;
     final qteSeries = atual.seriesDetalhes.length;
+    final metricaResolvida = resolverTipoMetrica(
+      novoNome,
+      explicito: tipoMetrica,
+    );
     _sessaoTreino.exercicioAtual = Exercicio(
       nome: novoNome,
       grupo: novoGrupo,
+      tipoMetrica: metricaResolvida,
       seriesDetalhes: List.generate(qteSeries, (_) => Serie()),
     );
     unawaited(carregarSeriesAnteriores(novoNome));
@@ -398,7 +477,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     final atual = _sessaoTreino.exercicioAtual;
     if (atual != null) {
       final temSerieFeita = atual.seriesDetalhes.any(
-        (s) => s.concluida || (s.peso != null && s.reps != null),
+        (s) => s.concluida || s.isValidaParaTipo(atual.tipoMetrica),
       );
       if (!temSerieFeita) {
         _exerciciosFichaPendentes.add(
@@ -406,6 +485,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
             nome: atual.nome,
             grupo: atual.grupo,
             seriesPadrao: atual.seriesDetalhes.length,
+            tipoMetrica: atual.tipoMetrica,
           ),
         );
       }
@@ -416,6 +496,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       selecionado.nome,
       selecionado.grupo,
       quantidadeSeries: selecionado.seriesPadrao,
+      tipoMetrica: selecionado.tipoMetrica,
     );
   }
 
@@ -434,6 +515,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       proximo.nome,
       proximo.grupo,
       quantidadeSeries: proximo.seriesPadrao,
+      tipoMetrica: proximo.tipoMetrica,
     );
   }
 
@@ -441,18 +523,28 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     final atual = _sessaoTreino.exercicioAtual;
     if (atual == null) return null;
 
+    final metrica = atual.tipoMetrica;
     final temSerieIncompleta = atual.seriesDetalhes.any(
-      (serie) => serie.peso == null || serie.reps == null,
+      (serie) => !serie.isValidaParaTipo(metrica),
     );
     if (temSerieIncompleta) {
+      if (metrica.isDuracao) {
+        return 'Preencha a duração de TODAS as séries antes de finalizar!';
+      }
+      if (metrica.isPesoCorporal) {
+        return 'Preencha as repetições de TODAS as séries antes de finalizar!';
+      }
       return 'Preencha o peso e as repetições de TODAS as séries antes de finalizar!';
     }
 
     final seriesConcluidas = atual.seriesDetalhes
         .map((serie) {
           final copy = serie.copy();
-          if ((copy.peso ?? 0) > 0 && (copy.reps ?? 0) > 0) {
+          if (copy.isValidaParaTipo(metrica)) {
             copy.concluida = true;
+            if (metrica.isDuracao || metrica.isPesoCorporal) {
+              copy.peso ??= 0.0;
+            }
           }
           return copy;
         })
@@ -515,6 +607,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
         primeiro.nome,
         primeiro.grupo,
         quantidadeSeries: primeiro.seriesPadrao,
+        tipoMetrica: primeiro.tipoMetrica,
       );
     }
     notifyListeners();
@@ -543,6 +636,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
           seriesPadrao: ex.seriesDetalhes.isNotEmpty
               ? ex.seriesDetalhes.length
               : 3,
+          tipoMetrica: ex.tipoMetrica,
         ),
       );
     }
@@ -560,17 +654,15 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     final exercicioAtual = _sessaoTreino.exercicioAtual;
 
     if (!descartarAtual && exercicioAtual != null) {
+      final metrica = exercicioAtual.tipoMetrica;
       final seriesFiltradas = exercicioAtual.seriesDetalhes
-          .where(
-            (serie) =>
-                serie.peso != null &&
-                serie.reps != null &&
-                serie.peso! > 0 &&
-                serie.reps! > 0,
-          )
+          .where((serie) => serie.isValidaParaTipo(metrica))
           .map((serie) {
             final copy = serie.copy();
             copy.concluida = true;
+            if (metrica.isDuracao || metrica.isPesoCorporal) {
+              copy.peso ??= 0.0;
+            }
             return copy;
           })
           .toList();
@@ -590,6 +682,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
 
     final sessaoParaSalvar = SessaoTreino(
       data: _dataSessao,
+      horaRegistrada: true,
       nomeTreino: _nomeTreino,
       duracaoSegundos: duracaoFinal,
       descansoTotalSegundos: descansoFinal,
@@ -626,6 +719,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     _atualizarTempoAtual(_tempoDescansoPadrao);
     _isTimerRodando = false;
     _dataSessao = DateTime.now();
+    _horaSessaoEditadaManualmente = false;
     notifyListeners();
 
     return sessaoParaSalvar;
@@ -674,8 +768,50 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     final v = valor.trim();
     atual.seriesDetalhes[index].reps = v.isEmpty ? null : int.tryParse(v);
     if (atual.seriesDetalhes[index].concluida) {
-      _reavaliarRecordesExercicio(atual.nome, atual.grupo, atual.seriesDetalhes);
+      _reavaliarRecordesExercicio(
+        atual.nome,
+        atual.grupo,
+        atual.seriesDetalhes,
+        tipoMetrica: atual.tipoMetrica,
+      );
     }
+  }
+
+  void atualizarDuracaoSerie(int index, String valor) {
+    final atual = _sessaoTreino.exercicioAtual;
+    if (atual == null || index < 0 || index >= atual.seriesDetalhes.length) {
+      return;
+    }
+
+    atual.seriesDetalhes[index].duracaoSegundos =
+        Serie.parseDuracaoParaSegundos(valor);
+    if (atual.seriesDetalhes[index].concluida) {
+      _reavaliarRecordesExercicio(
+        atual.nome,
+        atual.grupo,
+        atual.seriesDetalhes,
+        tipoMetrica: atual.tipoMetrica,
+      );
+    }
+  }
+
+  void atualizarDuracaoSerieSegundos(int index, int? segundos) {
+    final atual = _sessaoTreino.exercicioAtual;
+    if (atual == null || index < 0 || index >= atual.seriesDetalhes.length) {
+      return;
+    }
+
+    atual.seriesDetalhes[index].duracaoSegundos =
+        (segundos != null && segundos > 0) ? segundos : null;
+    if (atual.seriesDetalhes[index].concluida) {
+      _reavaliarRecordesExercicio(
+        atual.nome,
+        atual.grupo,
+        atual.seriesDetalhes,
+        tipoMetrica: atual.tipoMetrica,
+      );
+    }
+    notifyListeners();
   }
 
   /// Atualiza a classificação da série (`normal`, `warmup`, `dropset`, `falha`).
@@ -728,7 +864,9 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
 
     final serieAnterior = obterSerieAnterior(atual.nome, index);
     if (serieAnterior == null ||
-        (serieAnterior.peso == null && serieAnterior.reps == null)) {
+        (serieAnterior.peso == null &&
+            serieAnterior.reps == null &&
+            serieAnterior.duracaoSegundos == null)) {
       return false;
     }
 
@@ -738,8 +876,17 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     if (serieAnterior.reps != null) {
       atual.seriesDetalhes[index].reps = serieAnterior.reps;
     }
+    if (serieAnterior.duracaoSegundos != null) {
+      atual.seriesDetalhes[index].duracaoSegundos =
+          serieAnterior.duracaoSegundos;
+    }
     if (atual.seriesDetalhes[index].concluida) {
-      _reavaliarRecordesExercicio(atual.nome, atual.grupo, atual.seriesDetalhes);
+      _reavaliarRecordesExercicio(
+        atual.nome,
+        atual.grupo,
+        atual.seriesDetalhes,
+        tipoMetrica: atual.tipoMetrica,
+      );
     }
     notifyListeners();
     return true;
@@ -753,18 +900,38 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
 
     final serie = atual.seriesDetalhes[index];
     final agoraConcluida = !serie.concluida;
+    final metrica = atual.tipoMetrica;
 
     // Se estiver marcando como concluída e os campos estiverem vazios, preenche com os valores da série anterior
-    if (agoraConcluida && (serie.peso == null || serie.reps == null)) {
+    if (agoraConcluida) {
       final serieAnterior = obterSerieAnterior(atual.nome, index);
-      if (serieAnterior != null) {
-        serie.peso ??= serieAnterior.peso;
-        serie.reps ??= serieAnterior.reps;
+      if (metrica.isDuracao) {
+        if (serieAnterior != null) {
+          serie.duracaoSegundos ??= serieAnterior.duracaoSegundos;
+          serie.peso ??= serieAnterior.peso;
+        }
+        serie.peso ??= 0.0;
+      } else if (metrica.isPesoCorporal) {
+        if (serieAnterior != null) {
+          serie.reps ??= serieAnterior.reps;
+          serie.peso ??= serieAnterior.peso;
+        }
+        serie.peso ??= 0.0;
+      } else if (serie.peso == null || serie.reps == null) {
+        if (serieAnterior != null) {
+          serie.peso ??= serieAnterior.peso;
+          serie.reps ??= serieAnterior.reps;
+        }
       }
     }
 
     serie.concluida = agoraConcluida;
-    _reavaliarRecordesExercicio(atual.nome, atual.grupo, atual.seriesDetalhes);
+    _reavaliarRecordesExercicio(
+      atual.nome,
+      atual.grupo,
+      atual.seriesDetalhes,
+      tipoMetrica: metrica,
+    );
 
     if (agoraConcluida) {
       iniciarTimer();
@@ -785,6 +952,9 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
 
     final serie = atual.seriesDetalhes[index];
     if (serie.concluida) return null;
+
+    // Exercícios baseados em duração não sofrem inversão Peso <-> Reps
+    if (atual.tipoMetrica.isDuracao) return null;
 
     final peso = serie.peso;
     final reps = serie.reps;
@@ -902,31 +1072,26 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     if (index < 0 || index >= atual.seriesDetalhes.length) return false;
 
     final serie = atual.seriesDetalhes[index];
-    if (serie.isWarmup ||
-        serie.peso == null ||
-        serie.reps == null ||
-        serie.peso! <= 0 ||
-        serie.reps! <= 0) {
+    if (serie.isWarmup || !serie.isValidaParaTipo(atual.tipoMetrica)) {
       return false;
     }
 
     final chave = nomeExercicio.toLowerCase().trim();
     final base = _recordesBaseCache[chave];
-    if (base == null || (base.cargaMaxima <= 0 && base.umRepMaxEstimado <= 0)) {
-      return false;
-    }
+    if (base == null) return false;
 
-    final p = serie.peso!;
-    final r = serie.reps!;
-
-    return base.supera(p, r);
+    return base.superaSerie(serie, tipo: atual.tipoMetrica);
   }
 
   void _reavaliarRecordesExercicio(
     String nomeExercicio,
     String grupo,
-    List<Serie> series,
-  ) {
+    List<Serie> series, {
+    TipoMetricaExercicio? tipoMetrica,
+  }) {
+    final metrica = tipoMetrica ??
+        _sessaoTreino.exercicioAtual?.tipoMetrica ??
+        resolverTipoMetrica(nomeExercicio);
     final chave = nomeExercicio.toLowerCase().trim();
     final base = _recordesBaseCache[chave];
 
@@ -935,26 +1100,70 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     double melhor1RM = 0;
     double pesoMelhor1RM = 0;
     int repsMelhor1RM = 0;
+    int melhorDuracao = 0;
+    double pesoMelhorDuracao = 0;
+    bool temAssistido = false;
     bool bateuAlgum = false;
 
     for (final s in series) {
-      if (!s.concluida ||
-          s.isWarmup ||
-          s.peso == null ||
-          s.reps == null ||
-          s.peso! <= 0 ||
-          s.reps! <= 0) {
+      if (!s.concluida || s.isWarmup || !s.isValidaParaTipo(metrica)) {
         continue;
       }
 
-      final p = s.peso!;
-      final r = s.reps!;
-      final c1RM = RecordePessoal.calcular1RM(p, r);
-
-      if (base != null && base.supera(p, r)) {
+      if (base != null && base.superaSerie(s, tipo: metrica)) {
         bateuAlgum = true;
       }
 
+      if (metrica.isDuracao) {
+        final dur = s.duracaoSegundos ?? 0;
+        final p = s.peso ?? 0.0;
+        if (RecordePessoal.bateuDuracao(
+          duracaoSegundos: dur,
+          peso: p,
+          baseDuracaoSegundos: melhorDuracao,
+          basePeso: pesoMelhorDuracao,
+        )) {
+          melhorDuracao = dur;
+          pesoMelhorDuracao = p;
+        }
+        continue;
+      }
+
+      final p = s.peso ?? 0.0;
+      final r = s.reps ?? 0;
+
+      if (metrica.isAssistido) {
+        if (!temAssistido ||
+            RecordePessoal.bateuAssistido(
+              peso: p,
+              reps: r,
+              baseCarga: melhorPeso,
+              baseReps: repsMelhorPeso,
+            )) {
+          melhorPeso = p;
+          repsMelhorPeso = r;
+          temAssistido = true;
+        }
+        continue;
+      }
+
+      if (metrica.isPesoCorporal) {
+        if (p > melhorPeso || (p == melhorPeso && r > repsMelhorPeso)) {
+          melhorPeso = p;
+          repsMelhorPeso = r;
+        }
+        if (p > 0) {
+          final c1RM = RecordePessoal.calcular1RM(p, r);
+          if (c1RM > melhor1RM) {
+            melhor1RM = c1RM;
+            pesoMelhor1RM = p;
+            repsMelhor1RM = r;
+          }
+        }
+        continue;
+      }
+
+      final c1RM = RecordePessoal.calcular1RM(p, r);
       if (RecordePessoal.bateuCarga(
         peso: p,
         reps: r,
@@ -975,11 +1184,14 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       _recordesBatidosHoje[nomeExercicio] = RecordePessoal(
         exercicioNome: nomeExercicio,
         grupo: grupo,
+        tipoMetrica: metrica,
         cargaMaxima: melhorPeso,
         repsCargaMaxima: repsMelhorPeso,
         umRepMaxEstimado: melhor1RM,
         peso1RM: pesoMelhor1RM,
         reps1RM: repsMelhor1RM,
+        duracaoMaximaSegundos: melhorDuracao,
+        pesoDuracaoMaxima: pesoMelhorDuracao,
         dataRecorde: DateTime.now(),
       );
     } else {
@@ -1055,6 +1267,9 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
                 (e) => {
                   'nome': (e['nome'] as String? ?? '').trim(),
                   'grupo': (e['grupo'] as String? ?? '').trim(),
+                  if (e['tipoMetrica'] is String &&
+                      (e['tipoMetrica'] as String).isNotEmpty)
+                    'tipoMetrica': (e['tipoMetrica'] as String).trim(),
                 },
               )
               .toList();
@@ -1081,6 +1296,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
           merged[chave] = {
             'nome': nome.trim(),
             'grupo': grupo.trim(),
+            if (ex['tipoMetrica'] != null) 'tipoMetrica': ex['tipoMetrica']!,
           };
         }
       }
@@ -1137,7 +1353,11 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {}
   }
 
-  Future<void> salvarNovoExercicioCustomizado(String nome, String grupo) async {
+  Future<void> salvarNovoExercicioCustomizado(
+    String nome,
+    String grupo, {
+    TipoMetricaExercicio tipoMetrica = TipoMetricaExercicio.pesoReps,
+  }) async {
     final nomeTrimmed = nome.trim();
     final grupoTrimmed = grupo.trim();
     if (nomeTrimmed.isEmpty || grupoTrimmed.isEmpty) return;
@@ -1149,7 +1369,11 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     );
 
     if (!existe) {
-      _exerciciosCustomizados.add({'nome': nomeTrimmed, 'grupo': grupoTrimmed});
+      _exerciciosCustomizados.add({
+        'nome': nomeTrimmed,
+        'grupo': grupoTrimmed,
+        'tipoMetrica': tipoMetrica.codigo,
+      });
 
       try {
         await _preferencesService.salvarString(
@@ -1161,17 +1385,21 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// Edita o nome e/ou grupo muscular de um exercício personalizado,
+  /// Edita o nome, grupo muscular e/ou tipo de métrica de um exercício personalizado,
   /// atualizando também todas as fichas e registros históricos existentes.
   Future<void> editarExercicioCustomizado({
     required String nomeAntigo,
     required String novoNome,
     required String novoGrupo,
+    TipoMetricaExercicio? novoTipoMetrica,
   }) async {
     final antigoTrim = nomeAntigo.trim();
     final novoTrim = novoNome.trim();
     final grupoTrim = novoGrupo.trim();
     if (antigoTrim.isEmpty || novoTrim.isEmpty || grupoTrim.isEmpty) return;
+
+    final tipoFinal =
+        novoTipoMetrica ?? resolverTipoMetrica(antigoTrim);
 
     await _removerDaListaIgnorados(novoTrim);
     if (antigoTrim.toLowerCase() != novoTrim.toLowerCase()) {
@@ -1201,6 +1429,9 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
                 (e) => {
                   'nome': (e['nome'] as String? ?? '').trim(),
                   'grupo': (e['grupo'] as String? ?? '').trim(),
+                  if (e['tipoMetrica'] is String &&
+                      (e['tipoMetrica'] as String).isNotEmpty)
+                    'tipoMetrica': (e['tipoMetrica'] as String).trim(),
                 },
               )
               .where(
@@ -1212,7 +1443,11 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
               .toList();
         } catch (_) {}
       }
-      listaPrefs.add({'nome': novoTrim, 'grupo': grupoTrim});
+      listaPrefs.add({
+        'nome': novoTrim,
+        'grupo': grupoTrim,
+        'tipoMetrica': tipoFinal.codigo,
+      });
       await _preferencesService.salvarString(
         PreferencesService.keyExerciciosCustomizados,
         jsonEncode(listaPrefs),
@@ -1225,6 +1460,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       _sessaoTreino.exercicioAtual = atual.copyWith(
         nome: novoTrim,
         grupo: grupoTrim,
+        tipoMetrica: tipoFinal,
       );
     }
 
@@ -1234,6 +1470,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
         _sessaoTreino.exerciciosConcluidosHoje[i] = ex.copyWith(
           nome: novoTrim,
           grupo: grupoTrim,
+          tipoMetrica: tipoFinal,
         );
       }
     }
@@ -1244,6 +1481,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
         _exerciciosFichaPendentes[i] = pendente.copyWith(
           nome: novoTrim,
           grupo: grupoTrim,
+          tipoMetrica: tipoFinal,
         );
       }
     }

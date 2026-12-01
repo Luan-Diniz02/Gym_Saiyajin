@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/recorde_pessoal.dart';
+import '../models/serie.dart';
 import '../theme/app_colors.dart';
 import 'dragon_ball_icon.dart';
 import 'exercicio_midia_widget.dart';
@@ -357,7 +358,7 @@ class _QuadroRecordesModalState extends State<QuadroRecordesModal> {
 
           const SizedBox(height: 10),
 
-          // Painel Duplo: Carga Máxima & 1RM Estimado
+          // Painel Duplo adaptado ao tipo de métrica do exercício
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
@@ -365,86 +366,158 @@ class _QuadroRecordesModalState extends State<QuadroRecordesModal> {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: AppColors.cardBorder),
             ),
-            child: Row(
-              children: [
-                // Carga Máxima
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: pr.tipoMetrica.isDuracao
+                ? Row(
                     children: [
-                      const Text(
-                        'CARGA MÁXIMA',
-                        style: TextStyle(
-                          color: AppColors.textDimmed,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'MELHOR DURAÇÃO',
+                              style: TextStyle(
+                                color: AppColors.textDimmed,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              Serie.formatarDuracao(pr.duracaoMaximaSegundos),
+                              style: const TextStyle(
+                                color: AppColors.accent,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            '${RecordePessoal.formatarPeso(pr.cargaMaxima)} kg',
-                            style: const TextStyle(
-                              color: AppColors.accent,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '× ${pr.repsCargaMaxima}',
-                            style: const TextStyle(
-                              color: AppColors.textDimmed,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
+                      Container(
+                        height: 32,
+                        width: 1,
+                        color: AppColors.cardBorder,
                       ),
-                    ],
-                  ),
-                ),
-
-                Container(
-                  height: 32,
-                  width: 1,
-                  color: AppColors.cardBorder,
-                ),
-
-                const SizedBox(width: 12),
-
-                // 1RM Estimado
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        '1RM ESTIMADO',
-                        style: TextStyle(
-                          color: AppColors.textDimmed,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${RecordePessoal.formatarPeso(pr.umRepMaxEstimado)} kg',
-                        style: const TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'CARGA EXTRA',
+                              style: TextStyle(
+                                color: AppColors.textDimmed,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              pr.pesoDuracaoMaxima > 0
+                                  ? '+${RecordePessoal.formatarPeso(pr.pesoDuracaoMaxima)} kg'
+                                  : 'Corporal',
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
+                  )
+                : Row(
+                    children: [
+                      // Carga Máxima / Menor Assistência
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              pr.tipoMetrica.isAssistido
+                                  ? 'MENOR ASSISTÊNCIA'
+                                  : 'CARGA MÁXIMA',
+                              style: const TextStyle(
+                                color: AppColors.textDimmed,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(
+                                  pr.tipoMetrica.isAssistido
+                                      ? '-${RecordePessoal.formatarPeso(pr.cargaMaxima)} kg'
+                                      : (pr.tipoMetrica.isPesoCorporal &&
+                                              pr.cargaMaxima <= 0
+                                          ? 'Corporal'
+                                          : '${RecordePessoal.formatarPeso(pr.cargaMaxima)} kg'),
+                                  style: const TextStyle(
+                                    color: AppColors.accent,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '× ${pr.repsCargaMaxima}',
+                                  style: const TextStyle(
+                                    color: AppColors.textDimmed,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      Container(
+                        height: 32,
+                        width: 1,
+                        color: AppColors.cardBorder,
+                      ),
+
+                      const SizedBox(width: 12),
+
+                      // 1RM Estimado
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              '1RM ESTIMADO',
+                              style: TextStyle(
+                                color: AppColors.textDimmed,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              pr.umRepMaxEstimado > 0
+                                  ? '${RecordePessoal.formatarPeso(pr.umRepMaxEstimado)} kg'
+                                  : '—',
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
 
           // Data do Recorde (se disponível)

@@ -613,6 +613,7 @@ class _FichaEditorBottomSheetState extends State<_FichaEditorBottomSheet> {
               grupo: grupo,
               ordem: _itens.length,
               seriesPadrao: 3,
+              tipoMetrica: widget.controller.resolverTipoMetrica(nome),
             ));
           });
         },
@@ -772,6 +773,10 @@ class _FichaEditorBottomSheetState extends State<_FichaEditorBottomSheet> {
             grupo: ex.grupo,
             ordem: i,
             seriesPadrao: ex.seriesDetalhes.isNotEmpty ? ex.seriesDetalhes.length : 3,
+            tipoMetrica: widget.controller.resolverTipoMetrica(
+              ex.nome,
+              explicito: ex.tipoMetrica,
+            ),
           ));
         }
       });

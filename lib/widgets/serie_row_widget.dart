@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../controllers/treino_controller.dart';
 import '../models/catalogo_exercicios.dart';
+import '../models/exercicio.dart';
 import '../models/serie.dart';
 import '../theme/app_colors.dart';
 import 'calculadora_anilhas_modal.dart';
@@ -26,9 +29,13 @@ class SerieRowWidget extends StatefulWidget {
 class _SerieRowWidgetState extends State<SerieRowWidget> {
   late final TextEditingController _pesoController;
   late final TextEditingController _repsController;
+  late final TextEditingController _duracaoController;
   late final FocusNode _pesoFocusNode;
   late final FocusNode _repsFocusNode;
+  late final FocusNode _duracaoFocusNode;
   bool _seletorRirAberto = false;
+  Timer? _cronometroSerieTimer;
+  bool _cronometroSerieRodando = false;
 
   Serie? _obterSerieAtual() {
     final exercicio = widget.controller.exercicioAtual;
@@ -48,11 +55,16 @@ class _SerieRowWidgetState extends State<SerieRowWidget> {
             : serie.peso!.toString())
         : '';
     final repsStr = serie?.reps != null ? serie!.reps.toString() : '';
+    final duracaoStr = serie?.duracaoSegundos != null
+        ? serie!.duracaoSegundos.toString()
+        : '';
 
     _pesoController = TextEditingController(text: pesoStr);
     _repsController = TextEditingController(text: repsStr);
+    _duracaoController = TextEditingController(text: duracaoStr);
     _pesoFocusNode = FocusNode();
     _repsFocusNode = FocusNode();
+    _duracaoFocusNode = FocusNode();
   }
 
   @override
@@ -66,6 +78,9 @@ class _SerieRowWidgetState extends State<SerieRowWidget> {
               : serie.peso!.toString())
           : '';
       final repsStr = serie.reps != null ? serie.reps.toString() : '';
+      final duracaoStr = serie.duracaoSegundos != null
+          ? serie.duracaoSegundos.toString()
+          : '';
 
       // Só sincroniza valores caso o campo não esteja com foco ativo de digitação
       if (!_pesoFocusNode.hasFocus && _pesoController.text != pesoStr) {
@@ -74,15 +89,68 @@ class _SerieRowWidgetState extends State<SerieRowWidget> {
       if (!_repsFocusNode.hasFocus && _repsController.text != repsStr) {
         _repsController.text = repsStr;
       }
+      if (!_duracaoFocusNode.hasFocus &&
+          !_cronometroSerieRodando &&
+          _duracaoController.text != duracaoStr) {
+        _duracaoController.text = duracaoStr;
+      }
+      if (serie.concluida && _cronometroSerieRodando) {
+        _pararCronometroSerie();
+      }
     }
+  }
+
+  void _pararCronometroSerie({bool atualizarEstado = true}) {
+    _cronometroSerieTimer?.cancel();
+    _cronometroSerieTimer = null;
+    if (atualizarEstado && mounted) {
+      setState(() => _cronometroSerieRodando = false);
+    } else {
+      _cronometroSerieRodando = false;
+    }
+  }
+
+  void _alternarCronometroSerie() {
+    final serie = _obterSerieAtual();
+    if (serie == null || serie.concluida) return;
+
+    HapticFeedback.selectionClick();
+    if (_cronometroSerieRodando) {
+      _pararCronometroSerie();
+      return;
+    }
+
+    widget.controller.iniciarTreinoSeNecessario();
+    int segundosAtuais =
+        Serie.parseDuracaoParaSegundos(_duracaoController.text) ??
+            serie.duracaoSegundos ??
+            0;
+
+    setState(() => _cronometroSerieRodando = true);
+    _cronometroSerieTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) {
+        _pararCronometroSerie(atualizarEstado: false);
+        return;
+      }
+      segundosAtuais += 1;
+      _duracaoController.text = '$segundosAtuais';
+      widget.controller.atualizarDuracaoSerieSegundos(
+        widget.index,
+        segundosAtuais,
+      );
+      setState(() {});
+    });
   }
 
   @override
   void dispose() {
+    _cronometroSerieTimer?.cancel();
     _pesoController.dispose();
     _repsController.dispose();
+    _duracaoController.dispose();
     _pesoFocusNode.dispose();
     _repsFocusNode.dispose();
+    _duracaoFocusNode.dispose();
     super.dispose();
   }
 
@@ -282,6 +350,7 @@ class _SerieRowWidgetState extends State<SerieRowWidget> {
         final serie = exercicioAtual.seriesDetalhes[widget.index];
         final bool isConcluida = serie.concluida;
         final TipoSerie tipoSerie = serie.tipoEnum;
+        final TipoMetricaExercicio tipoMetrica = exercicioAtual.tipoMetrica;
         final Color corTipo = _corPorTipo(tipoSerie);
         final String nomeExercicioAtual = exercicioAtual.nome;
         final bool podeExcluir = exercicioAtual.seriesDetalhes.length > 1;
@@ -298,10 +367,20 @@ class _SerieRowWidgetState extends State<SerieRowWidget> {
             ? (serieAnterior!.peso! % 1 == 0
                 ? serieAnterior.peso!.toInt().toString()
                 : serieAnterior.peso!.toString())
-            : null;
+            : (tipoMetrica.isDuracao || tipoMetrica.isPesoCorporal ? '0' : null);
         final String? hintReps = serieAnterior?.reps != null
             ? serieAnterior!.reps.toString()
             : null;
+        final String hintDuracao = serieAnterior?.duracaoSegundos != null
+            ? '${serieAnterior!.duracaoSegundos}s'
+            : '60s';
+
+        final String labelPeso = switch (tipoMetrica) {
+          TipoMetricaExercicio.duracao => 'CARGA OPC.',
+          TipoMetricaExercicio.pesoCorporal => '+ CARGA (KG)',
+          TipoMetricaExercicio.assistido => 'ASSIST. (KG)',
+          TipoMetricaExercicio.pesoReps => 'PESO (KG)',
+        };
 
         final isPR = widget.controller.isSerieRecorde(
           nomeExercicioAtual,
@@ -445,9 +524,9 @@ class _SerieRowWidgetState extends State<SerieRowWidget> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
-                          'PESO (KG)',
-                          style: TextStyle(
+                        Text(
+                          labelPeso,
+                          style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textDimmed,
@@ -471,7 +550,11 @@ class _SerieRowWidgetState extends State<SerieRowWidget> {
                           onChanged: (valor) => widget.controller
                               .atualizarPesoSerie(widget.index, valor),
                           onSubmitted: (_) {
-                            FocusScope.of(context).requestFocus(_repsFocusNode);
+                            FocusScope.of(context).requestFocus(
+                              tipoMetrica.isDuracao
+                                  ? _duracaoFocusNode
+                                  : _repsFocusNode,
+                            );
                           },
                         ),
                       ],
@@ -479,37 +562,109 @@ class _SerieRowWidgetState extends State<SerieRowWidget> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
+                    flex: tipoMetrica.isDuracao ? 2 : 1,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
-                          'REPS',
+                        Text(
+                          tipoMetrica.isDuracao
+                              ? (_cronometroSerieRodando
+                                  ? 'TEMPO • ATIVO'
+                                  : 'TEMPO (S)')
+                              : 'REPS',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textDimmed,
+                            color: _cronometroSerieRodando
+                                ? AppColors.primary
+                                : AppColors.textDimmed,
                             letterSpacing: 0.5,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        _buildCustomTextField(
-                          chave: 'reps-$nomeExercicioAtual-${widget.index}',
-                          textController: _repsController,
-                          focusNode: _repsFocusNode,
-                          hintText: hintReps,
-                          isConcluida: isConcluida,
-                          keyboardType: TextInputType.number,
-                          textInputAction: TextInputAction.done,
-                          inputFormatters: [
-                            widget.controller.repsInputFormatter,
-                          ],
-                          onChanged: (valor) => widget.controller
-                              .atualizarRepsSerie(widget.index, valor),
-                          onSubmitted: (_) {
-                            _concluirSeriePeloTeclado();
-                          },
-                        ),
+                        if (tipoMetrica.isDuracao)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildCustomTextField(
+                                  chave:
+                                      'duracao-$nomeExercicioAtual-${widget.index}',
+                                  textController: _duracaoController,
+                                  focusNode: _duracaoFocusNode,
+                                  hintText: hintDuracao,
+                                  isConcluida: isConcluida,
+                                  keyboardType: TextInputType.number,
+                                  textInputAction: TextInputAction.done,
+                                  inputFormatters: [
+                                    widget.controller.duracaoInputFormatter,
+                                  ],
+                                  onChanged: (valor) => widget.controller
+                                      .atualizarDuracaoSerie(
+                                        widget.index,
+                                        valor,
+                                      ),
+                                  onSubmitted: (_) {
+                                    _concluirSeriePeloTeclado();
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              GestureDetector(
+                                key: ValueKey(
+                                  'btn-cronometro-serie-${widget.index}',
+                                ),
+                                onTap: isConcluida
+                                    ? null
+                                    : _alternarCronometroSerie,
+                                child: Container(
+                                  width: 38,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: _cronometroSerieRodando
+                                        ? AppColors.primary
+                                        : AppColors.background,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: _cronometroSerieRodando
+                                          ? AppColors.primary
+                                          : AppColors.cardBorder,
+                                      width: 1.3,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    _cronometroSerieRodando
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
+                                    size: 20,
+                                    color: isConcluida
+                                        ? AppColors.textMuted
+                                        : (_cronometroSerieRodando
+                                            ? AppColors.background
+                                            : AppColors.primary),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          _buildCustomTextField(
+                            chave: 'reps-$nomeExercicioAtual-${widget.index}',
+                            textController: _repsController,
+                            focusNode: _repsFocusNode,
+                            hintText: hintReps,
+                            isConcluida: isConcluida,
+                            keyboardType: TextInputType.number,
+                            textInputAction: TextInputAction.done,
+                            inputFormatters: [
+                              widget.controller.repsInputFormatter,
+                            ],
+                            onChanged: (valor) => widget.controller
+                                .atualizarRepsSerie(widget.index, valor),
+                            onSubmitted: (_) {
+                              _concluirSeriePeloTeclado();
+                            },
+                          ),
                       ],
                     ),
                   ),
@@ -1006,6 +1161,9 @@ class _SerieRowWidgetState extends State<SerieRowWidget> {
   }
 
   void _aoTentarConcluirSerie() {
+    if (_cronometroSerieRodando) {
+      _pararCronometroSerie();
+    }
     final anomalia = widget.controller.diagnosticarAnomaliaSerie(widget.index);
     if (anomalia != null) {
       HapticFeedback.mediumImpact();

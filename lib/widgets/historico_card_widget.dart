@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/exercicio.dart';
+import '../models/recorde_pessoal.dart';
 import '../models/serie.dart';
 import '../theme/app_colors.dart';
 import 'dragon_ball_icon.dart';
@@ -16,6 +17,133 @@ class HistoricoCardWidget extends StatefulWidget {
     required this.exercicio,
     this.indiceSeriePR,
   });
+
+  static Widget _buildTagRirStatic(Serie serie) {
+    if (serie.rir == null) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(right: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Text(
+        serie.rirLabel!,
+        style: const TextStyle(
+          color: AppColors.textDimmed,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  /// Renderiza as métricas da série de forma unificada (Histórico e Exercícios Concluídos na Tela de Treino),
+  /// respeitando o [TipoMetricaExercicio] (Carga×Reps, Duração, Peso Corporal e Assistido).
+  static Widget buildMetricasSerieWidget(Exercicio exercicio, Serie serieData) {
+    final tipo = exercicio.tipoMetrica;
+    if (tipo.isDuracao) {
+      final dur = serieData.duracaoSegundos ?? 0;
+      final durTexto = dur > 0 ? Serie.formatarDuracao(dur) : '-';
+      final peso = serieData.peso ?? 0.0;
+      final pesoTexto =
+          peso > 0 ? '+${RecordePessoal.formatarPeso(peso)} kg' : 'Corporal';
+      return Row(
+        children: [
+          _buildTagRirStatic(serieData),
+          Text(
+            durTexto,
+            style: const TextStyle(
+              color: AppColors.textLight,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Text(
+            pesoTexto,
+            style: TextStyle(
+              color: peso > 0 ? AppColors.accent : AppColors.textDimmed,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (tipo.isPesoCorporal) {
+      final peso = serieData.peso ?? 0.0;
+      final pesoTexto =
+          peso > 0 ? '+${RecordePessoal.formatarPeso(peso)} kg' : 'Corporal';
+      return Row(
+        children: [
+          _buildTagRirStatic(serieData),
+          Text(
+            '${serieData.reps ?? '-'} reps',
+            style: const TextStyle(
+              color: AppColors.textLight,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Text(
+            pesoTexto,
+            style: TextStyle(
+              color: peso > 0 ? AppColors.accent : AppColors.textDimmed,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (tipo.isAssistido) {
+      final peso = serieData.peso;
+      final pesoTexto =
+          peso != null ? '-${RecordePessoal.formatarPeso(peso)} kg' : '-';
+      return Row(
+        children: [
+          _buildTagRirStatic(serieData),
+          Text(
+            '${serieData.reps ?? '-'} reps',
+            style: const TextStyle(
+              color: AppColors.textLight,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Text(
+            pesoTexto,
+            style: const TextStyle(
+              color: AppColors.accent,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        _buildTagRirStatic(serieData),
+        Text(
+          '${serieData.reps ?? '-'} reps',
+          style: const TextStyle(
+            color: AppColors.textLight,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(width: 16),
+        Text(
+          '${serieData.peso ?? '-'} kg',
+          style: const TextStyle(
+            color: AppColors.accent,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   State<HistoricoCardWidget> createState() => _HistoricoCardWidgetState();
@@ -92,27 +220,6 @@ class _HistoricoCardWidgetState extends State<HistoricoCardWidget> {
                 fontWeight: FontWeight.w900,
               ),
             ),
-    );
-  }
-
-  Widget _buildTagRir(Serie serie) {
-    if (serie.rir == null) return const SizedBox.shrink();
-    return Container(
-      margin: const EdgeInsets.only(right: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Text(
-        serie.rirLabel!,
-        style: const TextStyle(
-          color: AppColors.textDimmed,
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
     );
   }
 
@@ -248,25 +355,9 @@ class _HistoricoCardWidgetState extends State<HistoricoCardWidget> {
                             ],
                           ],
                         ),
-                        Row(
-                          children: [
-                            _buildTagRir(serieData),
-                            Text(
-                              '${serieData.reps ?? '-'} reps',
-                              style: const TextStyle(
-                                color: AppColors.textLight,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Text(
-                              '${serieData.peso ?? '-'} kg',
-                              style: const TextStyle(
-                                color: AppColors.accent,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
+                        HistoricoCardWidget.buildMetricasSerieWidget(
+                          exercicio,
+                          serieData,
                         ),
                       ],
                     ),

@@ -1,3 +1,5 @@
+import 'exercicio.dart';
+
 class FichaExercicioItem {
   final int? id;
   final int? fichaId;
@@ -5,6 +7,7 @@ class FichaExercicioItem {
   final String grupo;
   final int ordem;
   final int seriesPadrao;
+  final TipoMetricaExercicio tipoMetrica;
 
   FichaExercicioItem({
     this.id,
@@ -13,6 +16,7 @@ class FichaExercicioItem {
     required this.grupo,
     this.ordem = 0,
     this.seriesPadrao = 3,
+    this.tipoMetrica = TipoMetricaExercicio.pesoReps,
   });
 
   FichaExercicioItem copyWith({
@@ -22,6 +26,7 @@ class FichaExercicioItem {
     String? grupo,
     int? ordem,
     int? seriesPadrao,
+    TipoMetricaExercicio? tipoMetrica,
   }) {
     return FichaExercicioItem(
       id: id ?? this.id,
@@ -30,6 +35,7 @@ class FichaExercicioItem {
       grupo: grupo ?? this.grupo,
       ordem: ordem ?? this.ordem,
       seriesPadrao: seriesPadrao ?? this.seriesPadrao,
+      tipoMetrica: tipoMetrica ?? this.tipoMetrica,
     );
   }
 
@@ -41,6 +47,7 @@ class FichaExercicioItem {
       'grupo': grupo,
       'ordem': ordem,
       'seriesPadrao': seriesPadrao,
+      'tipoMetrica': tipoMetrica.codigo,
     };
   }
 
@@ -52,6 +59,9 @@ class FichaExercicioItem {
       grupo: json['grupo'] as String? ?? '',
       ordem: (json['ordem'] as num?)?.toInt() ?? 0,
       seriesPadrao: (json['seriesPadrao'] as num?)?.toInt() ?? 3,
+      tipoMetrica: TipoMetricaExercicio.fromCodigo(
+        json['tipoMetrica'] as String?,
+      ),
     );
   }
 }

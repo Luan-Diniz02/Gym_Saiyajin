@@ -4,6 +4,7 @@ import '../models/sessao_treino.dart';
 import '../theme/app_colors.dart';
 import 'modal_ajuste_tempo_sessao.dart';
 import 'saiyajin_date_picker_modal.dart';
+import 'saiyajin_time_picker.dart';
 
 class ModalEditarSessaoDialog extends StatefulWidget {
   final SessaoTreino sessao;
@@ -20,6 +21,7 @@ class ModalEditarSessaoDialog extends StatefulWidget {
 class _ModalEditarSessaoDialogState extends State<ModalEditarSessaoDialog> {
   late final TextEditingController _nomeTreinoController;
   late DateTime _data;
+  late bool _horaRegistrada;
   late int _duracaoSegundos;
   late int _descansoTotalSegundos;
   String? _divisaoSelecionada;
@@ -36,6 +38,7 @@ class _ModalEditarSessaoDialogState extends State<ModalEditarSessaoDialog> {
     final nomeAtual = widget.sessao.nomeTreino ?? '';
     _nomeTreinoController = TextEditingController(text: nomeAtual);
     _data = widget.sessao.data ?? DateTime.now();
+    _horaRegistrada = widget.sessao.horaRegistrada;
     _duracaoSegundos = widget.sessao.duracaoSegundos;
     _descansoTotalSegundos = widget.sessao.descansoTotalSegundos;
 
@@ -92,6 +95,37 @@ class _ModalEditarSessaoDialogState extends State<ModalEditarSessaoDialog> {
         );
       });
     }
+  }
+
+  Future<void> _selecionarHorario() async {
+    final escolhido = await SaiyajinTimePicker.show(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_data),
+      helpText: 'HORÁRIO DE INÍCIO DA SESSÃO',
+    );
+
+    if (escolhido != null && mounted) {
+      setState(() {
+        _data = DateTime(
+          _data.year,
+          _data.month,
+          _data.day,
+          escolhido.hour,
+          escolhido.minute,
+        );
+        _horaRegistrada = true;
+      });
+    }
+  }
+
+  String? get _intervaloPreview {
+    if (!_horaRegistrada) return null;
+    final inicio = SessaoTreino.formatarHoraMinuto(_data);
+    if (_duracaoSegundos > 0) {
+      final fim = _data.add(Duration(seconds: _duracaoSegundos));
+      return '$inicio – ${SessaoTreino.formatarHoraMinuto(fim)}';
+    }
+    return inicio;
   }
 
   Future<void> _abrirAjusteDuracao() async {
@@ -211,9 +245,9 @@ class _ModalEditarSessaoDialogState extends State<ModalEditarSessaoDialog> {
               const Divider(color: AppColors.cardBorder, height: 1),
               const SizedBox(height: 16),
 
-              // Seletor de Data
+              // Seletor de Data e Horário
               const Text(
-                'DATA DA SESSÃO',
+                'DATA & HORÁRIO DA SESSÃO',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -222,42 +256,115 @@ class _ModalEditarSessaoDialogState extends State<ModalEditarSessaoDialog> {
                 ),
               ),
               const SizedBox(height: 10),
-              InkWell(
-                onTap: _selecionarData,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_month_rounded, color: AppColors.accent, size: 20),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _formatarData(_data),
-                          style: const TextStyle(
-                            color: AppColors.textLight,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: InkWell(
+                      onTap: _selecionarData,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.cardBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.calendar_month_rounded,
+                              color: AppColors.accent,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _formatarData(_data),
+                                style: const TextStyle(
+                                  color: AppColors.textLight,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const Text(
-                        'Alterar',
-                        style: TextStyle(
-                          color: AppColors.accent,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: InkWell(
+                      key: const Key('btn-editar-horario-sessao'),
+                      onTap: _selecionarHorario,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.cardBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.schedule_rounded,
+                              color: AppColors.primary,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                _horaRegistrada
+                                    ? SessaoTreino.formatarHoraMinuto(_data)
+                                    : 'Definir',
+                                style: TextStyle(
+                                  color: _horaRegistrada
+                                      ? AppColors.textLight
+                                      : AppColors.textDimmed,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
+              if (_intervaloPreview != null) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.access_time_filled_rounded,
+                      size: 13,
+                      color: AppColors.textDimmed,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      'Intervalo registrado: $_intervaloPreview',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.textDimmed,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
 
               // Tempos da Sessão (Duração e Descanso)
@@ -521,6 +628,7 @@ class _ModalEditarSessaoDialogState extends State<ModalEditarSessaoDialog> {
                           final sessaoEditada = widget.sessao.copyWith(
                             nomeTreino: nomeTreinoFinal.isNotEmpty ? nomeTreinoFinal : null,
                             data: _data,
+                            horaRegistrada: _horaRegistrada,
                             duracaoSegundos: _duracaoSegundos,
                             descansoTotalSegundos: _descansoTotalSegundos,
                           );
