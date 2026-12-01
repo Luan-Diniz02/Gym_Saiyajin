@@ -10,6 +10,7 @@ import '../widgets/dragon_ball_icon.dart';
 import '../widgets/historico_card_widget.dart';
 import '../widgets/modal_editar_sessao.dart';
 import '../widgets/modal_importar_backup.dart';
+import '../widgets/modal_importar_csv_dialog.dart';
 
 class HistoricoScreen extends StatefulWidget {
   final HistoricoController controller;
@@ -147,6 +148,54 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
     final res = await _controller.importarBackup(mesclar: mesclar);
     if (!mounted) return;
     widget.onHistoricoAtualizado?.call();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(res.mensagem),
+        backgroundColor: res.sucesso ? AppColors.surface : AppColors.danger,
+      ),
+    );
+  }
+
+  Future<void> _exportarCsv() async {
+    final res = await _controller.exportarCsv();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(res.mensagem),
+        backgroundColor: res.sucesso ? AppColors.surface : AppColors.danger,
+      ),
+    );
+  }
+
+  Future<void> _importarCsv() async {
+    final preview = await _controller.selecionarEAnalisarCsv();
+    if (!mounted || preview == null) return;
+
+    if (!preview.isValido) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(preview.erro ?? 'Arquivo CSV inválido.'),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+      return;
+    }
+
+    final confirmacao = await ModalImportarCsvDialog.show(
+      context,
+      preview: preview,
+    );
+    if (!mounted || confirmacao == null) return;
+
+    final res = await _controller.confirmarImportacaoCsv(
+      preview: preview,
+      mapeamentosEditados: confirmacao.mapeamentos,
+      mesclar: confirmacao.mesclar,
+    );
+    if (!mounted) return;
+    if (res.sucesso) {
+      widget.onHistoricoAtualizado?.call();
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(res.mensagem),
@@ -691,6 +740,8 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
                         onSelected: (val) {
                           if (val == 'exportar') _exportarBackup();
                           if (val == 'importar') _importarBackup();
+                          if (val == 'exportar_csv') _exportarCsv();
+                          if (val == 'importar_csv') _importarCsv();
                         },
                         itemBuilder: (context) => [
                           const PopupMenuItem(
@@ -710,6 +761,27 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
                                 Icon(Icons.file_download_outlined, color: AppColors.accent, size: 20),
                                 SizedBox(width: 10),
                                 Text('Importar Backup (JSON)', style: TextStyle(fontSize: 13)),
+                              ],
+                            ),
+                          ),
+                          const PopupMenuDivider(),
+                          const PopupMenuItem(
+                            value: 'exportar_csv',
+                            child: Row(
+                              children: [
+                                Icon(Icons.table_chart_outlined, color: AppColors.primary, size: 20),
+                                SizedBox(width: 10),
+                                Text('Exportar CSV (Excel)', style: TextStyle(fontSize: 13)),
+                              ],
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: 'importar_csv',
+                            child: Row(
+                              children: [
+                                Icon(Icons.sync_alt_rounded, color: AppColors.accent, size: 20),
+                                SizedBox(width: 10),
+                                Text('Importar CSV (Hevy / Strong)', style: TextStyle(fontSize: 13)),
                               ],
                             ),
                           ),

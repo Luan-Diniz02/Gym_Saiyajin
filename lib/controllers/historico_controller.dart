@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../models/sessao_treino.dart';
 import '../repositories/treino_repository.dart';
 import '../services/backup_service.dart';
+import '../services/csv_export_service.dart';
+import '../services/csv_import_service.dart';
 
 class HistoricoDia {
   final String dataLabel;
@@ -43,6 +45,8 @@ class ComparativoSessao {
 class HistoricoController extends ChangeNotifier {
   final TreinoRepository _repository;
   final BackupService _backupService;
+  final CsvExportService _csvExportService;
+  final CsvImportService _csvImportService;
   final List<SessaoTreino> _sessoesTreino = [];
   bool _isProcessandoBackup = false;
   bool _isLoading = true;
@@ -50,8 +54,14 @@ class HistoricoController extends ChangeNotifier {
   HistoricoController({
     required TreinoRepository repository,
     BackupService? backupService,
+    CsvExportService? csvExportService,
+    CsvImportService? csvImportService,
   })  : _repository = repository,
-        _backupService = backupService ?? BackupService(repository: repository);
+        _backupService = backupService ?? BackupService(repository: repository),
+        _csvExportService =
+            csvExportService ?? CsvExportService(repository: repository),
+        _csvImportService =
+            csvImportService ?? CsvImportService(repository: repository);
 
   bool get isProcessandoBackup => _isProcessandoBackup;
   bool get isLoading => _isLoading;
@@ -152,6 +162,51 @@ class HistoricoController extends ChangeNotifier {
     notifyListeners();
     try {
       final resultado = await _backupService.importarBackup(mesclar: mesclar);
+      if (resultado.sucesso) {
+        await carregarHistorico();
+      }
+      return resultado;
+    } finally {
+      _isProcessandoBackup = false;
+      notifyListeners();
+    }
+  }
+
+  Future<BackupResult> exportarCsv() async {
+    _isProcessandoBackup = true;
+    notifyListeners();
+    try {
+      return await _csvExportService.exportarCsv();
+    } finally {
+      _isProcessandoBackup = false;
+      notifyListeners();
+    }
+  }
+
+  Future<CsvImportPreview?> selecionarEAnalisarCsv() async {
+    _isProcessandoBackup = true;
+    notifyListeners();
+    try {
+      return await _csvImportService.selecionarEAnalisarArquivoCsv();
+    } finally {
+      _isProcessandoBackup = false;
+      notifyListeners();
+    }
+  }
+
+  Future<BackupResult> confirmarImportacaoCsv({
+    required CsvImportPreview preview,
+    required Map<String, CsvMapeamentoExercicio> mapeamentosEditados,
+    required bool mesclar,
+  }) async {
+    _isProcessandoBackup = true;
+    notifyListeners();
+    try {
+      final resultado = await _csvImportService.confirmarImportacao(
+        preview: preview,
+        mapeamentosEditados: mapeamentosEditados,
+        mesclar: mesclar,
+      );
       if (resultado.sucesso) {
         await carregarHistorico();
       }
