@@ -228,15 +228,20 @@ class _HistoricoCardWidgetState extends State<HistoricoCardWidget> {
     final exercicio = widget.exercicio;
     final List<Serie> detalhes = exercicio.seriesDetalhes;
 
+    final bool emSuperset = exercicio.isEmSuperset;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: _temPR
-              ? const Color(0xFFFFB300).withValues(alpha: 0.35)
-              : AppColors.cardBorder,
+          color: emSuperset
+              ? const Color(0xFF00E5FF).withValues(alpha: 0.45)
+              : (_temPR
+                  ? const Color(0xFFFFB300).withValues(alpha: 0.35)
+                  : AppColors.cardBorder),
+          width: emSuperset ? 1.4 : 1.0,
         ),
       ),
       child: Theme(
@@ -295,6 +300,40 @@ class _HistoricoCardWidgetState extends State<HistoricoCardWidget> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (emSuperset)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF00E5FF).withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: const Color(0xFF00E5FF).withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.link_rounded,
+                          size: 10,
+                          color: Color(0xFF00E5FF),
+                        ),
+                        SizedBox(width: 3),
+                        Text(
+                          'SUPERSÉRIE',
+                          style: TextStyle(
+                            color: Color(0xFF00E5FF),
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 // Alternativa A: exibe o badge PR no cabeçalho apenas quando recolhido
                 if (_temPR && !_isExpanded)
                   _buildBadgePR(

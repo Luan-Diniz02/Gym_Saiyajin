@@ -371,9 +371,9 @@ class _SerieRowWidgetState extends State<SerieRowWidget> {
         final String? hintReps = serieAnterior?.reps != null
             ? serieAnterior!.reps.toString()
             : null;
-        final String hintDuracao = serieAnterior?.duracaoSegundos != null
+        final String? hintDuracao = serieAnterior?.duracaoSegundos != null
             ? '${serieAnterior!.duracaoSegundos}s'
-            : '60s';
+            : null;
 
         final String labelPeso = switch (tipoMetrica) {
           TipoMetricaExercicio.duracao => 'CARGA OPC.',
@@ -1173,6 +1173,30 @@ class _SerieRowWidgetState extends State<SerieRowWidget> {
 
     HapticFeedback.selectionClick();
     widget.controller.toggleConcluidaSerie(widget.index);
+
+    final serieAtualizada = _obterSerieAtual();
+    if (serieAtualizada != null) {
+      final pesoStr = serieAtualizada.peso != null
+          ? (serieAtualizada.peso! % 1 == 0
+              ? serieAtualizada.peso!.toInt().toString()
+              : serieAtualizada.peso!.toString())
+          : '';
+      final repsStr =
+          serieAtualizada.reps != null ? serieAtualizada.reps.toString() : '';
+      final duracaoStr = serieAtualizada.duracaoSegundos != null
+          ? serieAtualizada.duracaoSegundos.toString()
+          : '';
+
+      if (_pesoController.text != pesoStr) {
+        _pesoController.text = pesoStr;
+      }
+      if (_repsController.text != repsStr) {
+        _repsController.text = repsStr;
+      }
+      if (!_cronometroSerieRodando && _duracaoController.text != duracaoStr) {
+        _duracaoController.text = duracaoStr;
+      }
+    }
   }
 
   Future<void> _mostrarDialogoAnomaliaSerie(AnomaliaSerie anomalia) async {

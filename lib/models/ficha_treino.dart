@@ -8,6 +8,7 @@ class FichaExercicioItem {
   final int ordem;
   final int seriesPadrao;
   final TipoMetricaExercicio tipoMetrica;
+  final String? supersetGrupo;
 
   FichaExercicioItem({
     this.id,
@@ -17,6 +18,7 @@ class FichaExercicioItem {
     this.ordem = 0,
     this.seriesPadrao = 3,
     this.tipoMetrica = TipoMetricaExercicio.pesoReps,
+    this.supersetGrupo,
   });
 
   FichaExercicioItem copyWith({
@@ -27,6 +29,8 @@ class FichaExercicioItem {
     int? ordem,
     int? seriesPadrao,
     TipoMetricaExercicio? tipoMetrica,
+    String? supersetGrupo,
+    bool limparSupersetGrupo = false,
   }) {
     return FichaExercicioItem(
       id: id ?? this.id,
@@ -36,6 +40,8 @@ class FichaExercicioItem {
       ordem: ordem ?? this.ordem,
       seriesPadrao: seriesPadrao ?? this.seriesPadrao,
       tipoMetrica: tipoMetrica ?? this.tipoMetrica,
+      supersetGrupo:
+          limparSupersetGrupo ? null : (supersetGrupo ?? this.supersetGrupo),
     );
   }
 
@@ -48,10 +54,13 @@ class FichaExercicioItem {
       'ordem': ordem,
       'seriesPadrao': seriesPadrao,
       'tipoMetrica': tipoMetrica.codigo,
+      if (supersetGrupo != null && supersetGrupo!.trim().isNotEmpty)
+        'supersetGrupo': supersetGrupo,
     };
   }
 
   factory FichaExercicioItem.fromJson(Map<String, dynamic> json) {
+    final ss = (json['supersetGrupo'] as String?)?.trim();
     return FichaExercicioItem(
       id: json['id'] as int?,
       fichaId: json['fichaId'] as int?,
@@ -62,6 +71,7 @@ class FichaExercicioItem {
       tipoMetrica: TipoMetricaExercicio.fromCodigo(
         json['tipoMetrica'] as String?,
       ),
+      supersetGrupo: (ss != null && ss.isNotEmpty) ? ss : null,
     );
   }
 }

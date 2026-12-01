@@ -79,6 +79,19 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
   final Map<String, RecordePessoal> _recordesBaseCache = {};
   final Map<String, RecordePessoal> _recordesBatidosHoje = {};
   final Map<String, ExercicioConfig> _exercicioConfigsCache = {};
+  final List<Exercicio> _supersetParceiros = [];
+
+  bool get isEmSupersetAtiva =>
+      _sessaoTreino.exercicioAtual != null && _supersetParceiros.isNotEmpty;
+
+  List<Exercicio> get supersetParceiros =>
+      UnmodifiableListView(_supersetParceiros);
+
+  List<Exercicio> get exerciciosSupersetAtiva {
+    final atual = _sessaoTreino.exercicioAtual;
+    if (atual == null) return const [];
+    return UnmodifiableListView([atual, ..._supersetParceiros]);
+  }
 
   Map<String, RecordePessoal> get recordesBatidosHoje =>
       UnmodifiableMapView(_recordesBatidosHoje);
@@ -91,17 +104,21 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     double volumeTotal = _sessaoTreino.volumeTotal;
 
     final atual = _sessaoTreino.exercicioAtual;
-    if (incluirAtual &&
-        atual != null &&
-        !atual.tipoMetrica.isDuracao &&
-        !atual.tipoMetrica.isAssistido) {
-      for (final serie in atual.seriesDetalhes) {
-        final peso = serie.peso ?? 0.0;
-        final reps = serie.reps ?? 0;
-        if ((serie.concluida || (serie.peso != null && serie.reps != null)) &&
-            peso > 0 &&
-            reps > 0) {
-          volumeTotal += (peso * reps);
+    if (incluirAtual) {
+      final ativos = <Exercicio>[
+        ?atual,
+        ..._supersetParceiros,
+      ];
+      for (final ex in ativos) {
+        if (ex.tipoMetrica.isDuracao || ex.tipoMetrica.isAssistido) continue;
+        for (final serie in ex.seriesDetalhes) {
+          final peso = serie.peso ?? 0.0;
+          final reps = serie.reps ?? 0;
+          if ((serie.concluida || (serie.peso != null && serie.reps != null)) &&
+              peso > 0 &&
+              reps > 0) {
+            volumeTotal += (peso * reps);
+          }
         }
       }
     }
@@ -395,6 +412,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> descartarTreinoEmAndamento() async {
     _sessaoTreino.exerciciosConcluidosHoje.clear();
     _sessaoTreino.exercicioAtual = null;
+    _supersetParceiros.clear();
     _nomeTreino = null;
     _notaSessao = null;
     _rascunhoRestaurado = false;
@@ -434,6 +452,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       tempoPausadoTotalMs: _tempoPausadoTotal.inMilliseconds,
       descansoTotalSegundos: _descansoTotalSegundos,
       exercicioAtual: _sessaoTreino.exercicioAtual?.copyWith(),
+      supersetParceiros: _supersetParceiros.map((e) => e.copyWith()).toList(),
       exerciciosConcluidosHoje: _sessaoTreino.exerciciosConcluidosHoje
           .map((e) => e.copyWith())
           .toList(),
@@ -459,6 +478,9 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     _tempoPausadoTotal = Duration(milliseconds: rascunho.tempoPausadoTotalMs);
     _descansoTotalSegundos = rascunho.descansoTotalSegundos;
     _sessaoTreino.exercicioAtual = rascunho.exercicioAtual;
+    _supersetParceiros
+      ..clear()
+      ..addAll(rascunho.supersetParceiros);
     _sessaoTreino.exerciciosConcluidosHoje
       ..clear()
       ..addAll(rascunho.exerciciosConcluidosHoje);
@@ -666,11 +688,123 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       nome: novoNome,
       grupo: novoGrupo,
       tipoMetrica: metricaResolvida,
+      supersetGrupo: atual.supersetGrupo,
       seriesDetalhes: List.generate(qteSeries, (_) => Serie()),
     );
     _aplicarDescansoDoExercicioAtual();
     _agendarSalvarRascunho();
     unawaited(carregarSeriesAnteriores(novoNome));
+    notifyListeners();
+  }
+
+  /// Agrupa um novo exercício em supersérie (bi-set, tri-set, etc.) com o exercício atual.
+  void adicionarExercicioSuperset(
+    String nome,
+    String grupo, {
+    int? quantidadeSeries,
+    TipoMetricaExercicio? tipoMetrica,
+  }) {
+    final atual = _sessaoTreino.exercicioAtual;
+    if (atual == null) {
+      iniciarNovoExercicio(
+        nome,
+        grupo,
+        quantidadeSeries: quantidadeSeries ?? 1,
+        tipoMetrica: tipoMetrica,
+      );
+      return;
+    }
+
+    final grupoId = (atual.supersetGrupo != null &&
+            atual.supersetGrupo!.trim().isNotEmpty)
+        ? atual.supersetGrupo!
+        : 'SS-${DateTime.now().millisecondsSinceEpoch}';
+
+    final atualVinculado = atual.copyWith(supersetGrupo: grupoId);
+    _supersetParceiros.add(atualVinculado);
+
+    final qte = (quantidadeSeries != null && quantidadeSeries > 0)
+        ? quantidadeSeries
+        : (atual.seriesDetalhes.isNotEmpty ? atual.seriesDetalhes.length : 1);
+    final metricaResolvida = resolverTipoMetrica(nome, explicito: tipoMetrica);
+
+    _sessaoTreino.exercicioAtual = Exercicio(
+      nome: nome,
+      grupo: grupo,
+      tipoMetrica: metricaResolvida,
+      supersetGrupo: grupoId,
+      seriesDetalhes: List.generate(qte, (_) => Serie()),
+    );
+
+    _aplicarDescansoDoExercicioAtual();
+    _agendarSalvarRascunho();
+    unawaited(carregarSeriesAnteriores(nome));
+    notifyListeners();
+  }
+
+  /// Alterna o foco para outro exercício da supersérie ativa.
+  /// [parceiroIndex] é o índice em [supersetParceiros] (0-based).
+  void alternarExercicioSuperset(int parceiroIndex) {
+    final atual = _sessaoTreino.exercicioAtual;
+    if (atual == null) return;
+    if (parceiroIndex < 0 || parceiroIndex >= _supersetParceiros.length) return;
+
+    final escolhido = _supersetParceiros[parceiroIndex];
+    _supersetParceiros[parceiroIndex] = atual;
+    _sessaoTreino.exercicioAtual = escolhido;
+
+    _aplicarDescansoDoExercicioAtual();
+    _agendarSalvarRascunho();
+    unawaited(carregarSeriesAnteriores(escolhido.nome));
+    notifyListeners();
+  }
+
+  /// Desvincula o exercício atual da supersérie ativa sem perder os parceiros.
+  void desvincularExercicioAtualSuperset() {
+    final atual = _sessaoTreino.exercicioAtual;
+    if (atual == null || _supersetParceiros.isEmpty) return;
+
+    _sessaoTreino.exercicioAtual = atual.copyWith(limparSupersetGrupo: true);
+    final limparGrupoParceiros = _supersetParceiros.length == 1;
+
+    for (final parceiro in _supersetParceiros) {
+      final metrica = parceiro.tipoMetrica;
+      final seriesValidas = parceiro.seriesDetalhes
+          .where((s) => s.isValidaParaTipo(metrica))
+          .map((s) {
+            final copy = s.copy();
+            copy.concluida = true;
+            if (metrica.isDuracao || metrica.isPesoCorporal) {
+              copy.peso ??= 0.0;
+            }
+            return copy;
+          })
+          .toList();
+
+      if (seriesValidas.isNotEmpty) {
+        _sessaoTreino.exerciciosConcluidosHoje.add(
+          parceiro.copyWith(
+            limparSupersetGrupo: limparGrupoParceiros,
+            seriesDetalhes: seriesValidas,
+          ),
+        );
+      } else {
+        _exerciciosFichaPendentes.insert(
+          0,
+          FichaExercicioItem(
+            nome: parceiro.nome,
+            grupo: parceiro.grupo,
+            seriesPadrao: parceiro.seriesDetalhes.isNotEmpty
+                ? parceiro.seriesDetalhes.length
+                : 3,
+            tipoMetrica: parceiro.tipoMetrica,
+          ),
+        );
+      }
+    }
+
+    _supersetParceiros.clear();
+    _agendarSalvarRascunho();
     notifyListeners();
   }
 
@@ -795,7 +929,13 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     );
     _sessaoTreino.exercicioAtual = null;
 
-    if (_exerciciosFichaPendentes.isNotEmpty) {
+    if (_supersetParceiros.isNotEmpty) {
+      _sessaoTreino.exercicioAtual = _supersetParceiros.removeAt(0);
+      _aplicarDescansoDoExercicioAtual();
+      _agendarSalvarRascunho();
+      unawaited(carregarSeriesAnteriores(_sessaoTreino.exercicioAtual!.nome));
+      notifyListeners();
+    } else if (_exerciciosFichaPendentes.isNotEmpty) {
       iniciarProximoExercicioFicha();
     } else {
       _aplicarDescansoDoExercicioAtual();
@@ -807,11 +947,21 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
 
   void removerExercicio(Exercicio exercicio) {
     _sessaoTreino.exerciciosConcluidosHoje.remove(exercicio);
+    _supersetParceiros.remove(exercicio);
 
     if (identical(_sessaoTreino.exercicioAtual, exercicio)) {
-      _sessaoTreino.exercicioAtual = null;
+      if (_supersetParceiros.isNotEmpty) {
+        final proximo = _supersetParceiros.removeAt(0);
+        _sessaoTreino.exercicioAtual = _supersetParceiros.isEmpty
+            ? proximo.copyWith(limparSupersetGrupo: true)
+            : proximo;
+        _aplicarDescansoDoExercicioAtual();
+      } else {
+        _sessaoTreino.exercicioAtual = null;
+      }
     }
 
+    _agendarSalvarRascunho();
     notifyListeners();
   }
 
@@ -863,6 +1013,9 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     if (_sessaoTreino.exercicioAtual != null) {
       todos.add(_sessaoTreino.exercicioAtual!);
     }
+    if (_supersetParceiros.isNotEmpty) {
+      todos.addAll(_supersetParceiros);
+    }
     if (todos.isEmpty) return null;
 
     final itens = <FichaExercicioItem>[];
@@ -877,6 +1030,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
               ? ex.seriesDetalhes.length
               : 3,
           tipoMetrica: ex.tipoMetrica,
+          supersetGrupo: ex.supersetGrupo,
         ),
       );
     }
@@ -894,24 +1048,30 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
   }) async {
     final exercicioAtual = _sessaoTreino.exercicioAtual;
 
-    if (!descartarAtual && exercicioAtual != null) {
-      final metrica = exercicioAtual.tipoMetrica;
-      final seriesFiltradas = exercicioAtual.seriesDetalhes
-          .where((serie) => serie.isValidaParaTipo(metrica))
-          .map((serie) {
-            final copy = serie.copy();
-            copy.concluida = true;
-            if (metrica.isDuracao || metrica.isPesoCorporal) {
-              copy.peso ??= 0.0;
-            }
-            return copy;
-          })
-          .toList();
+    if (!descartarAtual) {
+      final pendentesAtivos = <Exercicio>[
+        ?exercicioAtual,
+        ..._supersetParceiros,
+      ];
+      for (final ex in pendentesAtivos) {
+        final metrica = ex.tipoMetrica;
+        final seriesFiltradas = ex.seriesDetalhes
+            .where((serie) => serie.isValidaParaTipo(metrica))
+            .map((serie) {
+              final copy = serie.copy();
+              copy.concluida = true;
+              if (metrica.isDuracao || metrica.isPesoCorporal) {
+                copy.peso ??= 0.0;
+              }
+              return copy;
+            })
+            .toList();
 
-      if (seriesFiltradas.isNotEmpty) {
-        _sessaoTreino.exerciciosConcluidosHoje.add(
-          exercicioAtual.copyWith(seriesDetalhes: seriesFiltradas),
-        );
+        if (seriesFiltradas.isNotEmpty) {
+          _sessaoTreino.exerciciosConcluidosHoje.add(
+            ex.copyWith(seriesDetalhes: seriesFiltradas),
+          );
+        }
       }
     }
 
@@ -944,6 +1104,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
 
     _sessaoTreino.exerciciosConcluidosHoje.clear();
     _sessaoTreino.exercicioAtual = null;
+    _supersetParceiros.clear();
     _nomeTreino = null;
     _notaSessao = null;
     _rascunhoRestaurado = false;

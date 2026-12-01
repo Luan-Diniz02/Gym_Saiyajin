@@ -5,6 +5,7 @@ import '../models/catalogo_exercicios.dart';
 import '../models/exercicio.dart';
 import '../models/exercicio_config.dart';
 import '../models/ficha_treino.dart';
+import '../models/medida_corporal.dart';
 import '../models/recorde_pessoal.dart';
 import '../models/serie.dart';
 import '../models/sessao_treino.dart';
@@ -37,6 +38,7 @@ class TreinoRepository {
             'nome': exercicio.nome,
             'grupo': exercicio.grupo,
             'tipo_metrica': exercicio.tipoMetrica.codigo,
+            'superset_grupo': exercicio.supersetGrupo,
           });
 
           for (final serie in exercicio.seriesDetalhes) {
@@ -150,6 +152,7 @@ class TreinoRepository {
           tipoMetrica: TipoMetricaExercicio.fromCodigo(
             row['tipo_metrica'] as String?,
           ),
+          supersetGrupo: row['superset_grupo'] as String?,
           seriesDetalhes: seriesMap[exId] ?? [],
         ));
       }
@@ -245,6 +248,7 @@ class TreinoRepository {
             'nome': exercicio.nome,
             'grupo': exercicio.grupo,
             'tipo_metrica': exercicio.tipoMetrica.codigo,
+            'superset_grupo': exercicio.supersetGrupo,
           });
 
           for (final serie in exercicio.seriesDetalhes) {
@@ -339,6 +343,7 @@ class TreinoRepository {
               'nome': exercicio.nome,
               'grupo': exercicio.grupo,
               'tipo_metrica': exercicio.tipoMetrica.codigo,
+              'superset_grupo': exercicio.supersetGrupo,
             });
 
             for (final serie in exercicio.seriesDetalhes) {
@@ -431,6 +436,7 @@ class TreinoRepository {
             ordem: (row['ordem'] as num?)?.toInt() ?? 0,
             seriesPadrao: (row['series_padrao'] as num?)?.toInt() ?? 3,
             tipoMetrica: tipoResolvido,
+            supersetGrupo: row['superset_grupo'] as String?,
           ),
         );
       }
@@ -487,6 +493,7 @@ class TreinoRepository {
             'ordem': i,
             'series_padrao': item.seriesPadrao,
             'tipo_metrica': item.tipoMetrica.codigo,
+            'superset_grupo': item.supersetGrupo,
           });
         }
 
@@ -553,6 +560,7 @@ class TreinoRepository {
               'ordem': i,
               'series_padrao': item.seriesPadrao,
               'tipo_metrica': item.tipoMetrica.codigo,
+              'superset_grupo': item.supersetGrupo,
             });
           }
 
@@ -946,6 +954,137 @@ class TreinoRepository {
                 ? ConflictAlgorithm.ignore
                 : ConflictAlgorithm.replace,
           );
+          total++;
+        }
+        return total;
+      });
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Salva um registro de medida corporal (atualiza se já existir registro no mesmo dia).
+  Future<int> salvarMedidaCorporal(MedidaCorporal medida) async {
+    try {
+      final db = await _databaseHelper.database;
+      final diaPrefix =
+          '${medida.data.year.toString().padLeft(4, '0')}-${medida.data.month.toString().padLeft(2, '0')}-${medida.data.day.toString().padLeft(2, '0')}';
+
+      final existentesDia = await db.query(
+        'medidas_corporais',
+        where: 'data LIKE ?',
+        whereArgs: ['$diaPrefix%'],
+        orderBy: 'id DESC',
+      );
+
+      final dados = {
+        'data': medida.data.toIso8601String(),
+        'peso_kg': medida.pesoKg,
+        'gordura_pct': medida.gorduraPct,
+        'braco_cm': medida.bracoCm,
+        'cintura_cm': medida.cinturaCm,
+        'coxa_cm': medida.coxaCm,
+        'peito_cm': medida.peitoCm,
+      };
+
+      if (existentesDia.isNotEmpty) {
+        final idAlvo = (existentesDia.first['id'] as num).toInt();
+        await db.update(
+          'medidas_corporais',
+          dados,
+          where: 'id = ?',
+          whereArgs: [idAlvo],
+        );
+        // Remove eventuais duplicatas antigas do mesmo dia
+        if (existentesDia.length > 1) {
+          for (int i = 1; i < existentesDia.length; i++) {
+            final idDup = (existentesDia[i]['id'] as num).toInt();
+            await db.delete(
+              'medidas_corporais',
+              where: 'id = ?',
+              whereArgs: [idDup],
+            );
+          }
+        }
+        return idAlvo;
+      }
+
+      return await db.insert('medidas_corporais', dados);
+    } catch (e) {
+      throw Exception('Erro ao salvar medida corporal: $e');
+    }
+  }
+
+  /// Busca todo o histórico de medidas corporais em ordem cronológica crescente,
+  /// mantendo apenas o registro mais recente por dia.
+  Future<List<MedidaCorporal>> buscarMedidasCorporais() async {
+    try {
+      final db = await _databaseHelper.database;
+      final rows = await db.query('medidas_corporais', orderBy: 'data ASC, id ASC');
+      final porDia = <String, MedidaCorporal>{};
+      for (final row in rows) {
+        final data = DateTime.tryParse(row['data'] as String? ?? '') ??
+            DateTime.now();
+        final chaveDia =
+            '${data.year.toString().padLeft(4, '0')}-${data.month.toString().padLeft(2, '0')}-${data.day.toString().padLeft(2, '0')}';
+        porDia[chaveDia] = MedidaCorporal(
+          id: (row['id'] as num?)?.toInt(),
+          data: data,
+          pesoKg: (row['peso_kg'] as num?)?.toDouble(),
+          gorduraPct: (row['gordura_pct'] as num?)?.toDouble(),
+          bracoCm: (row['braco_cm'] as num?)?.toDouble(),
+          cinturaCm: (row['cintura_cm'] as num?)?.toDouble(),
+          coxaCm: (row['coxa_cm'] as num?)?.toDouble(),
+          peitoCm: (row['peito_cm'] as num?)?.toDouble(),
+        );
+      }
+      final resultado = porDia.values.toList()
+        ..sort((a, b) => a.data.compareTo(b.data));
+      return resultado;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> excluirMedidaCorporal(int id) async {
+    try {
+      final db = await _databaseHelper.database;
+      await db.delete('medidas_corporais', where: 'id = ?', whereArgs: [id]);
+    } catch (_) {}
+  }
+
+  /// Importa histórico de medidas corporais a partir de um backup JSON.
+  Future<int> importarMedidasCorporais(
+    List<MedidaCorporal> medidas, {
+    bool mesclar = true,
+  }) async {
+    try {
+      final db = await _databaseHelper.database;
+      return await db.transaction<int>((txn) async {
+        if (!mesclar) {
+          await txn.delete('medidas_corporais');
+        }
+        final existentes = mesclar
+            ? (await txn.query('medidas_corporais', columns: ['data']))
+                .map((r) => r['data'] as String? ?? '')
+                .toSet()
+            : <String>{};
+
+        int total = 0;
+        for (final m in medidas) {
+          if (!m.temAlgumaMedida) continue;
+          final iso = m.data.toIso8601String();
+          if (mesclar && existentes.contains(iso)) continue;
+          await txn.insert('medidas_corporais', {
+            'data': iso,
+            'peso_kg': m.pesoKg,
+            'gordura_pct': m.gorduraPct,
+            'braco_cm': m.bracoCm,
+            'cintura_cm': m.cinturaCm,
+            'coxa_cm': m.coxaCm,
+            'peito_cm': m.peitoCm,
+          });
+          existentes.add(iso);
           total++;
         }
         return total;

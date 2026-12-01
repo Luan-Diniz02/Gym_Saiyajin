@@ -4,11 +4,13 @@ import 'package:flutter/services.dart';
 import '../controllers/progresso_controller.dart';
 import '../theme/app_colors.dart';
 import '../widgets/dragon_ball_icon.dart';
+import '../widgets/evolucao_corporal_widget.dart';
 import '../widgets/metricas_dashboard_widget.dart';
 import '../widgets/poder_luta_card_widget.dart';
 import '../widgets/progresso_grafico_widget.dart';
 import '../widgets/quadro_recordes_modal.dart';
 import '../widgets/scouter_anatomico_widget.dart';
+import '../widgets/tendencia_semanal_widget.dart';
 
 class ProgressoScreen extends StatefulWidget {
   final ProgressoController controller;
@@ -30,6 +32,7 @@ class _ProgressoScreenState extends State<ProgressoScreen> {
   }
 
   void _abrirModalAtualizarMedidas() {
+    final ultima = _controller.ultimaMedidaCorporal;
     final pesoController = TextEditingController(text: _controller.pesoAtual.toString());
     final alturaController = TextEditingController(text: _controller.altura.toString());
     final gorduraController = TextEditingController(
@@ -37,6 +40,25 @@ class _ProgressoScreenState extends State<ProgressoScreen> {
           ? _controller.percentualGordura.toString()
           : '',
     );
+    final bracoController = TextEditingController(
+      text: ultima?.bracoCm != null ? ultima!.bracoCm.toString() : '',
+    );
+    final cinturaController = TextEditingController(
+      text: ultima?.cinturaCm != null ? ultima!.cinturaCm.toString() : '',
+    );
+    final coxaController = TextEditingController(
+      text: ultima?.coxaCm != null ? ultima!.coxaCm.toString() : '',
+    );
+    final peitoController = TextEditingController(
+      text: ultima?.peitoCm != null ? ultima!.peitoCm.toString() : '',
+    );
+
+    double? parseOpcional(TextEditingController c) {
+      final t = c.text.trim().replaceAll(',', '.');
+      if (t.isEmpty) return null;
+      final v = double.tryParse(t);
+      return (v != null && v > 0) ? v : null;
+    }
 
     showDialog(
       context: context,
@@ -121,6 +143,84 @@ class _ProgressoScreenState extends State<ProgressoScreen> {
                   'Recomendado para praticantes de musculação: substitui a estimativa crua de IMC por classificação atlética real.',
                   style: TextStyle(fontSize: 10, color: AppColors.textDimmed),
                 ),
+                const SizedBox(height: 16),
+                const Text(
+                  'CIRCUNFERÊNCIAS (CM) — OPCIONAL',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.7,
+                    color: AppColors.textDimmed,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: bracoController,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(
+                          labelText: 'Braço',
+                          hintText: 'cm',
+                          isDense: true,
+                          filled: true,
+                          fillColor: AppColors.background,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: cinturaController,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(
+                          labelText: 'Cintura',
+                          hintText: 'cm',
+                          isDense: true,
+                          filled: true,
+                          fillColor: AppColors.background,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: coxaController,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(
+                          labelText: 'Coxa',
+                          hintText: 'cm',
+                          isDense: true,
+                          filled: true,
+                          fillColor: AppColors.background,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: peitoController,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(
+                          labelText: 'Peito',
+                          hintText: 'cm',
+                          isDense: true,
+                          filled: true,
+                          fillColor: AppColors.background,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -162,12 +262,15 @@ class _ProgressoScreenState extends State<ProgressoScreen> {
                       onPressed: () {
                         final novoPeso = double.tryParse(pesoController.text.replaceAll(',', '.')) ?? _controller.pesoAtual;
                         final novaAltura = double.tryParse(alturaController.text.replaceAll(',', '.')) ?? _controller.altura;
-                        final textoGordura = gorduraController.text.trim().replaceAll(',', '.');
-                        final novaGordura = textoGordura.isNotEmpty ? double.tryParse(textoGordura) : null;
+                        final novaGordura = parseOpcional(gorduraController);
                         _controller.atualizarMedidas(
                           peso: novoPeso,
                           altura: novaAltura,
                           percentualGordura: novaGordura,
+                          bracoCm: parseOpcional(bracoController),
+                          cinturaCm: parseOpcional(cinturaController),
+                          coxaCm: parseOpcional(coxaController),
+                          peitoCm: parseOpcional(peitoController),
                         );
                         Navigator.pop(context);
                       },
@@ -197,6 +300,10 @@ class _ProgressoScreenState extends State<ProgressoScreen> {
       pesoController.dispose();
       alturaController.dispose();
       gorduraController.dispose();
+      bracoController.dispose();
+      cinturaController.dispose();
+      coxaController.dispose();
+      peitoController.dispose();
     });
   }
 
@@ -378,7 +485,12 @@ class _ProgressoScreenState extends State<ProgressoScreen> {
                 const SizedBox(height: 24),
                 ProgressoGraficoWidget(controller: _controller),
                 const SizedBox(height: 24),
-                _buildPesoCorporalCard(),
+                TendenciaSemanalWidget(controller: _controller),
+                const SizedBox(height: 24),
+                EvolucaoCorporalWidget(
+                  controller: _controller,
+                  onRegistrarMedida: _abrirModalAtualizarMedidas,
+                ),
               ],
             ),
           ),
@@ -482,65 +594,6 @@ class _ProgressoScreenState extends State<ProgressoScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildPesoCorporalCard() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('PESO ATUAL', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-              Text(
-                'Última atualização: ${_controller.dataUltimaAtualizacaoFormatada}',
-                style: const TextStyle(fontSize: 12, color: AppColors.textDimmed),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              Text(
-                '${_controller.pesoAtual.toStringAsFixed(1)} kg',
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.accent),
-              ),
-              const SizedBox(width: 12),
-              InkWell(
-                onTap: _abrirModalAtualizarMedidas,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.4)),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.edit, color: AppColors.primary, size: 14),
-                      SizedBox(width: 4),
-                      Text(
-                        'EDITAR',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

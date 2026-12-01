@@ -16,6 +16,30 @@ class HistoricoDia {
   });
 }
 
+class ComparativoSessao {
+  final double deltaVolumeKg;
+  final int deltaSeries;
+  final DateTime? sessaoAnteriorData;
+
+  const ComparativoSessao({
+    required this.deltaVolumeKg,
+    required this.deltaSeries,
+    this.sessaoAnteriorData,
+  });
+
+  bool get evoluiu => deltaVolumeKg > 0;
+  bool get regrediu => deltaVolumeKg < 0;
+
+  String get deltaVolumeFormatado {
+    final absVal = deltaVolumeKg.abs();
+    final sinal = deltaVolumeKg >= 0 ? '+' : '-';
+    if (absVal >= 1000) {
+      return '$sinal${(absVal / 1000).toStringAsFixed(1)}t';
+    }
+    return '$sinal${absVal.round()} kg';
+  }
+}
+
 class HistoricoController extends ChangeNotifier {
   final TreinoRepository _repository;
   final BackupService _backupService;
@@ -253,5 +277,45 @@ class HistoricoController extends ChangeNotifier {
         .length;
 
     return (diasConsiderados - diasTreinados).clamp(0, totalDiasNoMes);
+  }
+
+  /// Compara [sessao] com a sessão imediatamente anterior de mesmo `nomeTreino`
+  /// (case-insensitive), retornando o delta de volume (kg) e séries.
+  ComparativoSessao? obterComparativoComAnterior(SessaoTreino sessao) {
+    final nomeAlvo = sessao.nomeTreino?.trim().toLowerCase();
+    final dataAlvo = sessao.data;
+    if (nomeAlvo == null || nomeAlvo.isEmpty || dataAlvo == null) return null;
+
+    SessaoTreino? anterior;
+    for (final candidata in _sessoesTreino) {
+      if (sessao.id != null && candidata.id == sessao.id) continue;
+      final nomeCand = candidata.nomeTreino?.trim().toLowerCase();
+      final dataCand = candidata.data;
+      if (nomeCand != nomeAlvo || dataCand == null) continue;
+
+      final ehAnterior = dataCand.isBefore(dataAlvo) ||
+          (dataCand.isAtSameMomentAs(dataAlvo) &&
+              sessao.id != null &&
+              candidata.id != null &&
+              candidata.id! < sessao.id!);
+      if (!ehAnterior) continue;
+
+      if (anterior == null || dataCand.isAfter(anterior.data!)) {
+        anterior = candidata;
+      }
+    }
+
+    if (anterior == null) return null;
+
+    int contarSeries(SessaoTreino s) => s.exerciciosConcluidosHoje.fold<int>(
+          0,
+          (soma, ex) => soma + ex.seriesDetalhes.length,
+        );
+
+    return ComparativoSessao(
+      deltaVolumeKg: sessao.volumeTotal - anterior.volumeTotal,
+      deltaSeries: contarSeries(sessao) - contarSeries(anterior),
+      sessaoAnteriorData: anterior.data,
+    );
   }
 }

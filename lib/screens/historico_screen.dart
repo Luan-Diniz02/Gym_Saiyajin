@@ -1464,6 +1464,53 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
                       letterSpacing: 0.8,
                     ),
                   ),
+                  ...() {
+                    final comparativo =
+                        _controller.obterComparativoComAnterior(diaTreino.sessao);
+                    if (comparativo == null ||
+                        comparativo.deltaVolumeKg.abs() < 1) {
+                      return const <Widget>[];
+                    }
+                    final cor = comparativo.evoluiu
+                        ? const Color(0xFF22C55E)
+                        : const Color(0xFFF59E0B);
+                    final icone = comparativo.evoluiu
+                        ? Icons.trending_up_rounded
+                        : Icons.trending_down_rounded;
+                    return [
+                      Container(
+                        key: Key(
+                          'pill-comparativo-sessao-${diaTreino.sessao.id ?? diaTreino.dataLabel}',
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cor.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: cor.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(icone, size: 12, color: cor),
+                            const SizedBox(width: 3),
+                            Text(
+                              comparativo.deltaVolumeFormatado,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                                color: cor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ];
+                  }(),
                   if (diaTreino.sessao.duracaoSegundos > 0) ...[
                     const Text('•', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     Row(

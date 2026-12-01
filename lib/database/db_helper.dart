@@ -28,7 +28,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 6,
+      version: 7,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON;');
       },
@@ -144,11 +144,44 @@ class DatabaseHelper {
         )
       ''');
     }
+    if (oldVersion < 7 && newVersion >= 7) {
+      final exInfo = await db.rawQuery('PRAGMA table_info(exercicios);');
+      final exCols = exInfo
+          .map((c) => (c['name'] as String? ?? '').toLowerCase())
+          .toSet();
+      if (exInfo.isNotEmpty && !exCols.contains('superset_grupo')) {
+        await db.execute('ALTER TABLE exercicios ADD COLUMN superset_grupo TEXT;');
+      }
+
+      final fichaExInfo =
+          await db.rawQuery('PRAGMA table_info(ficha_exercicios);');
+      final fichaExCols = fichaExInfo
+          .map((c) => (c['name'] as String? ?? '').toLowerCase())
+          .toSet();
+      if (fichaExInfo.isNotEmpty && !fichaExCols.contains('superset_grupo')) {
+        await db.execute(
+          'ALTER TABLE ficha_exercicios ADD COLUMN superset_grupo TEXT;',
+        );
+      }
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS medidas_corporais (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          data TEXT NOT NULL,
+          peso_kg REAL,
+          gordura_pct REAL,
+          braco_cm REAL,
+          cintura_cm REAL,
+          coxa_cm REAL,
+          peito_cm REAL
+        )
+      ''');
+    }
   }
 
   /// Cria todo o schema de tabelas e índices em uma instância de Database (útil para testes unitários).
   static Future<void> createSchema(Database db) async {
-    await instance._createDB(db, 6);
+    await instance._createDB(db, 7);
   }
 
   /// Executa a migração incremental em uma instância de Database (útil para testes unitários).
@@ -180,6 +213,7 @@ class DatabaseHelper {
         nome TEXT NOT NULL,
         grupo TEXT NOT NULL,
         tipo_metrica TEXT NOT NULL DEFAULT 'peso_reps',
+        superset_grupo TEXT,
         FOREIGN KEY (sessao_id) REFERENCES sessoes (id) ON DELETE CASCADE
       )
     ''');
@@ -215,6 +249,7 @@ class DatabaseHelper {
         ordem INTEGER NOT NULL DEFAULT 0,
         series_padrao INTEGER NOT NULL DEFAULT 3,
         tipo_metrica TEXT NOT NULL DEFAULT 'peso_reps',
+        superset_grupo TEXT,
         FOREIGN KEY (ficha_id) REFERENCES fichas (id) ON DELETE CASCADE
       )
     ''');
@@ -224,6 +259,19 @@ class DatabaseHelper {
         nome_normalizado TEXT PRIMARY KEY,
         nota_fixa TEXT,
         descanso_padrao_segundos INTEGER
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE medidas_corporais (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        data TEXT NOT NULL,
+        peso_kg REAL,
+        gordura_pct REAL,
+        braco_cm REAL,
+        cintura_cm REAL,
+        coxa_cm REAL,
+        peito_cm REAL
       )
     ''');
 

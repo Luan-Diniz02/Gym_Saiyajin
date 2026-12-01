@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:collection';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/exercicio.dart';
+import '../models/medida_corporal.dart';
 import '../models/poder_luta.dart';
 import '../models/recorde_pessoal.dart';
 import '../models/serie.dart';
@@ -57,6 +59,34 @@ class TelemetriaMuscular {
   });
 }
 
+class ForcaRelativaItem {
+  final String exercicio;
+  final String grupo;
+  final double umRM;
+  final double ratioBw;
+
+  const ForcaRelativaItem({
+    required this.exercicio,
+    required this.grupo,
+    required this.umRM,
+    required this.ratioBw,
+  });
+}
+
+class ResumoSemanaTreino {
+  final DateTime inicioSemana;
+  final String labelSemana;
+  final int seriesValidas;
+  final double volumeTotalKg;
+
+  const ResumoSemanaTreino({
+    required this.inicioSemana,
+    required this.labelSemana,
+    required this.seriesValidas,
+    required this.volumeTotalKg,
+  });
+}
+
 class ProgressoController extends ChangeNotifier {
   final TreinoRepository _repository;
   final PreferencesService _preferencesService;
@@ -93,6 +123,12 @@ class ProgressoController extends ChangeNotifier {
   List<RecordePessoal> get recordesPessoais =>
       UnmodifiableListView(_recordesPessoais);
   int get totalRecordes => _recordesPessoais.length;
+
+  List<MedidaCorporal> _medidasCorporais = [];
+  List<MedidaCorporal> get medidasCorporais =>
+      UnmodifiableListView(_medidasCorporais);
+  MedidaCorporal? get ultimaMedidaCorporal =>
+      _medidasCorporais.isNotEmpty ? _medidasCorporais.last : null;
 
   String _exercicioFiltro = 'Nenhum exercício';
   TipoMetricaExercicio _tipoMetricaExercicioFiltro =
@@ -359,7 +395,28 @@ class ProgressoController extends ChangeNotifier {
       historico: _historicoCache,
     );
 
+    await _carregarMedidasCorporais();
+
     notifyListeners();
+  }
+
+  Future<void> _carregarMedidasCorporais() async {
+    try {
+      var medidas = await _repository.buscarMedidasCorporais();
+      if (medidas.isEmpty && _pesoAtual > 0) {
+        await _repository.salvarMedidaCorporal(
+          MedidaCorporal(
+            data: _dataUltimaAtualizacaoPeso ?? DateTime.now(),
+            pesoKg: _pesoAtual,
+            gorduraPct: _percentualGordura,
+          ),
+        );
+        medidas = await _repository.buscarMedidasCorporais();
+      }
+      _medidasCorporais = medidas;
+    } catch (_) {
+      _medidasCorporais = [];
+    }
   }
 
   void _calcularDiasAtivos(List<SessaoTreino> historico) {
@@ -616,13 +673,143 @@ class ProgressoController extends ChangeNotifier {
     required double peso,
     required double altura,
     double? percentualGordura,
+    double? bracoCm,
+    double? cinturaCm,
+    double? coxaCm,
+    double? peitoCm,
+    DateTime? dataRegistro,
   }) {
+    final agora = dataRegistro ?? DateTime.now();
     _pesoAtual = peso;
     _altura = altura;
     _percentualGordura = percentualGordura;
-    _dataUltimaAtualizacaoPeso = DateTime.now();
+    _dataUltimaAtualizacaoPeso = agora;
     _salvarPreferencias();
+    unawaited(
+      registrarMedidaCorporal(
+        MedidaCorporal(
+          data: agora,
+          pesoKg: peso,
+          gorduraPct: percentualGordura,
+          bracoCm: bracoCm,
+          cinturaCm: cinturaCm,
+          coxaCm: coxaCm,
+          peitoCm: peitoCm,
+        ),
+      ),
+    );
     notifyListeners();
+  }
+
+  Future<void> registrarMedidaCorporal(MedidaCorporal medida) async {
+    try {
+      await _repository.salvarMedidaCorporal(medida);
+      _medidasCorporais = await _repository.buscarMedidasCorporais();
+      if (_medidasCorporais.isNotEmpty) {
+        final ultima = _medidasCorporais.last;
+        if (ultima.pesoKg != null) {
+          _pesoAtual = ultima.pesoKg!;
+        }
+        _percentualGordura = ultima.gorduraPct;
+        _dataUltimaAtualizacaoPeso = ultima.data;
+        await _salvarPreferencias();
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> excluirMedidaCorporal(int id) async {
+    try {
+      await _repository.excluirMedidaCorporal(id);
+      _medidasCorporais = await _repository.buscarMedidasCorporais();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// Calcula o ranking de força relativa (`1RM estimado / peso corporal`).
+  List<ForcaRelativaItem> calcularForcaRelativa({int limite = 3}) {
+    if (_pesoAtual <= 0) return const [];
+    final itens = <ForcaRelativaItem>[];
+    for (final pr in _recordesPessoais) {
+      if (pr.tipoMetrica.isDuracao || pr.tipoMetrica.isAssistido) continue;
+      if (pr.umRepMaxEstimado <= 0) continue;
+      itens.add(
+        ForcaRelativaItem(
+          exercicio: pr.exercicioNome,
+          grupo: pr.grupo,
+          umRM: pr.umRepMaxEstimado,
+          ratioBw: pr.umRepMaxEstimado / _pesoAtual,
+        ),
+      );
+    }
+    itens.sort((a, b) => b.ratioBw.compareTo(a.ratioBw));
+    return itens.take(limite).toList();
+  }
+
+  /// Calcula a tendência semanal (últimas [semanas] semanas, Domingo a Sábado)
+  /// de séries válidas e volume total (kg), com filtro opcional por grupo muscular.
+  List<ResumoSemanaTreino> calcularTendenciaSemanal({
+    int semanas = 8,
+    String? grupoFiltro,
+    DateTime? referencia,
+  }) {
+    final totalSemanas = semanas.clamp(1, 24);
+    final ref = referencia ?? DateTime.now();
+    final hoje = DateTime(ref.year, ref.month, ref.day);
+    final diasDesdeDomingo = hoje.weekday % 7;
+    final inicioSemanaAtual = hoje.subtract(Duration(days: diasDesdeDomingo));
+
+    final filtroNormalizado =
+        (grupoFiltro != null && grupoFiltro.isNotEmpty && grupoFiltro != 'TODOS')
+            ? normalizarGrupoMuscular(grupoFiltro)
+            : null;
+
+    final resultado = <ResumoSemanaTreino>[];
+    for (int i = totalSemanas - 1; i >= 0; i--) {
+      final inicio = inicioSemanaAtual.subtract(Duration(days: i * 7));
+      final fim = inicio.add(const Duration(days: 6, hours: 23, minutes: 59, seconds: 59));
+
+      int seriesValidas = 0;
+      double volumeKg = 0.0;
+
+      for (final sessao in _historicoCache) {
+        final d = sessao.data;
+        if (d == null) continue;
+        if (d.isBefore(inicio) || d.isAfter(fim)) continue;
+
+        for (final ex in sessao.exerciciosConcluidosHoje) {
+          if (filtroNormalizado != null &&
+              normalizarGrupoMuscular(ex.grupo) != filtroNormalizado) {
+            continue;
+          }
+          for (final s in ex.seriesDetalhes) {
+            if (!s.concluida || s.isWarmup) continue;
+            if (!s.isValidaParaTipo(ex.tipoMetrica)) continue;
+            seriesValidas++;
+            if (!ex.tipoMetrica.isDuracao && !ex.tipoMetrica.isAssistido) {
+              final p = s.peso ?? 0.0;
+              final r = s.reps ?? 0;
+              if (p > 0 && r > 0) {
+                volumeKg += p * r;
+              }
+            }
+          }
+        }
+      }
+
+      final dia = inicio.day.toString().padLeft(2, '0');
+      final mes = inicio.month.toString().padLeft(2, '0');
+      resultado.add(
+        ResumoSemanaTreino(
+          inicioSemana: inicio,
+          labelSemana: '$dia/$mes',
+          seriesValidas: seriesValidas,
+          volumeTotalKg: volumeKg,
+        ),
+      );
+    }
+
+    return resultado;
   }
 
   void atualizarMetaDiasSemana(int novaMeta) {

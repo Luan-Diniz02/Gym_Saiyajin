@@ -16,6 +16,7 @@ class TreinoRascunho {
   final int tempoPausadoTotalMs;
   final int descansoTotalSegundos;
   final Exercicio? exercicioAtual;
+  final List<Exercicio> supersetParceiros;
   final List<Exercicio> exerciciosConcluidosHoje;
   final List<FichaExercicioItem> exerciciosFichaPendentes;
 
@@ -30,6 +31,7 @@ class TreinoRascunho {
     required this.tempoPausadoTotalMs,
     required this.descansoTotalSegundos,
     this.exercicioAtual,
+    this.supersetParceiros = const [],
     required this.exerciciosConcluidosHoje,
     required this.exerciciosFichaPendentes,
   });
@@ -53,6 +55,8 @@ class TreinoRascunho {
       'tempoPausadoTotalMs': tempoPausadoTotalMs,
       'descansoTotalSegundos': descansoTotalSegundos,
       if (exercicioAtual != null) 'exercicioAtual': exercicioAtual!.toJson(),
+      if (supersetParceiros.isNotEmpty)
+        'supersetParceiros': supersetParceiros.map((e) => e.toJson()).toList(),
       'exerciciosConcluidosHoje':
           exerciciosConcluidosHoje.map((e) => e.toJson()).toList(),
       'exerciciosFichaPendentes':
@@ -65,6 +69,8 @@ class TreinoRascunho {
         (json['exerciciosConcluidosHoje'] as List<dynamic>?) ?? const [];
     final pendentesRaw =
         (json['exerciciosFichaPendentes'] as List<dynamic>?) ?? const [];
+    final parceirosRaw =
+        (json['supersetParceiros'] as List<dynamic>?) ?? const [];
     final atualRaw = json['exercicioAtual'] as Map<String, dynamic>?;
 
     return TreinoRascunho(
@@ -86,6 +92,10 @@ class TreinoRascunho {
       descansoTotalSegundos:
           (json['descansoTotalSegundos'] as num?)?.toInt() ?? 0,
       exercicioAtual: atualRaw != null ? Exercicio.fromJson(atualRaw) : null,
+      supersetParceiros: parceirosRaw
+          .whereType<Map<String, dynamic>>()
+          .map(Exercicio.fromJson)
+          .toList(),
       exerciciosConcluidosHoje: concluidosRaw
           .whereType<Map<String, dynamic>>()
           .map(Exercicio.fromJson)

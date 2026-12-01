@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/exercicio_config.dart';
 import '../models/ficha_treino.dart';
+import '../models/medida_corporal.dart';
 import '../models/sessao_treino.dart';
 import '../repositories/treino_repository.dart';
 import 'preferences_service.dart';
@@ -40,6 +41,7 @@ class BackupService {
       final sessoes = await _repository.buscarHistoricoTreinos();
       final fichas = await _repository.buscarFichas();
       final exercicioConfigs = await _repository.buscarTodasExercicioConfigs();
+      final medidasCorporais = await _repository.buscarMedidasCorporais();
       final prefsExerciciosRaw = await _preferencesService
           .lerString(PreferencesService.keyExerciciosCustomizados);
 
@@ -67,13 +69,14 @@ class BackupService {
 
       final Map<String, dynamic> backupData = {
         'app': 'Gym Saiyajin',
-        'versao_backup': 4,
+        'versao_backup': 5,
         'data_exportacao': DateTime.now().toIso8601String(),
         'total_sessoes': sessoes.length,
         'total_fichas': fichas.length,
         'sessoes': sessoes.map((s) => s.toJson()).toList(),
         'fichas': fichas.map((f) => f.toJson()).toList(),
         'exercicio_configs': exercicioConfigs.map((c) => c.toJson()).toList(),
+        'medidas_corporais': medidasCorporais.map((m) => m.toJson()).toList(),
         'perfil_usuario': perfilUsuario,
         'exercicios_customizados': exerciciosCustomizados,
       };
@@ -194,6 +197,18 @@ class BackupService {
             .where((c) => c.nomeNormalizado.isNotEmpty && !c.isVazia)
             .toList();
         await _repository.importarExercicioConfigs(configs, mesclar: mesclar);
+      }
+
+      // 2.6. Restaurar histórico de medidas corporais (Cápsula Hoi-Poi 2.0)
+      if (data.containsKey('medidas_corporais') &&
+          data['medidas_corporais'] is List) {
+        final medidasRaw = data['medidas_corporais'] as List<dynamic>;
+        final medidas = medidasRaw
+            .whereType<Map<String, dynamic>>()
+            .map(MedidaCorporal.fromJson)
+            .where((m) => m.temAlgumaMedida)
+            .toList();
+        await _repository.importarMedidasCorporais(medidas, mesclar: mesclar);
       }
 
       // 3. Restaurar Perfil do Usuário e Medidas se existirem

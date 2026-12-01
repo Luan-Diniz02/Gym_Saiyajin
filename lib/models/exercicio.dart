@@ -62,19 +62,26 @@ class Exercicio {
   final String grupo;
   final List<Serie> seriesDetalhes;
   final TipoMetricaExercicio tipoMetrica;
+  final String? supersetGrupo;
 
   Exercicio({
     required this.nome,
     required this.grupo,
     required this.seriesDetalhes,
     this.tipoMetrica = TipoMetricaExercicio.pesoReps,
+    this.supersetGrupo,
   });
+
+  bool get isEmSuperset =>
+      supersetGrupo != null && supersetGrupo!.trim().isNotEmpty;
 
   Exercicio copyWith({
     String? nome,
     String? grupo,
     List<Serie>? seriesDetalhes,
     TipoMetricaExercicio? tipoMetrica,
+    String? supersetGrupo,
+    bool limparSupersetGrupo = false,
   }) {
     return Exercicio(
       nome: nome ?? this.nome,
@@ -82,6 +89,8 @@ class Exercicio {
       seriesDetalhes: seriesDetalhes ??
           this.seriesDetalhes.map((serie) => serie.copy()).toList(),
       tipoMetrica: tipoMetrica ?? this.tipoMetrica,
+      supersetGrupo:
+          limparSupersetGrupo ? null : (supersetGrupo ?? this.supersetGrupo),
     );
   }
 
@@ -90,18 +99,21 @@ class Exercicio {
       'nome': nome,
       'grupo': grupo,
       'tipoMetrica': tipoMetrica.codigo,
+      if (isEmSuperset) 'supersetGrupo': supersetGrupo,
       'seriesDetalhes': seriesDetalhes.map((s) => s.toJson()).toList(),
     };
   }
 
   factory Exercicio.fromJson(Map<String, dynamic> json) {
     final seriesList = (json['seriesDetalhes'] as List<dynamic>?) ?? [];
+    final ss = (json['supersetGrupo'] as String?)?.trim();
     return Exercicio(
       nome: json['nome'] as String? ?? '',
       grupo: json['grupo'] as String? ?? '',
       tipoMetrica: TipoMetricaExercicio.fromCodigo(
         json['tipoMetrica'] as String?,
       ),
+      supersetGrupo: (ss != null && ss.isNotEmpty) ? ss : null,
       seriesDetalhes: seriesList
           .map((s) => Serie.fromJson(s as Map<String, dynamic>))
           .toList(),

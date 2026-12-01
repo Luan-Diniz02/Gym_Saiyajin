@@ -402,6 +402,23 @@ class _TreinoScreenState extends State<TreinoScreen> {
     );
   }
 
+  void _abrirAdicionarSuperset() {
+    final atual = _controller.exercicioAtual;
+    if (atual == null) return;
+    showDialog(
+      context: context,
+      builder: (context) => SelecaoExercicioModal(
+        controller: _controller,
+        onSelecionarExercicio: (nome, grupo) {
+          _controller.adicionarExercicioSuperset(nome, grupo);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('$nome adicionado à supersérie!')),
+          );
+        },
+      ),
+    );
+  }
+
   void _substituirExercicioPendente(int index) {
     showDialog(
       context: context,
@@ -1696,6 +1713,15 @@ class _TreinoScreenState extends State<TreinoScreen> {
                         nomeOrigem: exercicioAtual.nome,
                         grupoOrigem: exercicioAtual.grupo,
                       );
+                    } else if (value == 'superset') {
+                      _abrirAdicionarSuperset();
+                    } else if (value == 'desvincular_superset') {
+                      _controller.desvincularExercicioAtualSuperset();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Exercício desvinculado da supersérie.'),
+                        ),
+                      );
                     } else if (value == 'trocar') {
                       _substituirExercicioAtual();
                     } else if (value == 'excluir') {
@@ -1703,6 +1729,33 @@ class _TreinoScreenState extends State<TreinoScreen> {
                     }
                   },
                   itemBuilder: (context) => [
+                    const PopupMenuItem(
+                      value: 'superset',
+                      child: Row(
+                        children: [
+                          Icon(Icons.link_rounded, size: 18, color: Color(0xFF00E5FF)),
+                          SizedBox(width: 10),
+                          Text(
+                            'Agrupar em Supersérie',
+                            style: TextStyle(color: AppColors.textLight, fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_controller.isEmSupersetAtiva)
+                      const PopupMenuItem(
+                        value: 'desvincular_superset',
+                        child: Row(
+                          children: [
+                            Icon(Icons.link_off_rounded, size: 18, color: AppColors.textDimmed),
+                            SizedBox(width: 10),
+                            Text(
+                              'Desvincular da Supersérie',
+                              style: TextStyle(color: AppColors.textLight, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
                     if (infoCatalogo != null)
                       const PopupMenuItem(
                         value: 'execucao',
@@ -1765,6 +1818,10 @@ class _TreinoScreenState extends State<TreinoScreen> {
         ),
         const SizedBox(height: 14),
         _buildBarraNotaEDescansoExercicio(exercicioAtual),
+        if (_controller.isEmSupersetAtiva) ...[
+          const SizedBox(height: 14),
+          _buildBarraSupersetAtiva(exercicioAtual),
+        ],
         const SizedBox(height: 20),
 
         const Align(
@@ -1841,6 +1898,158 @@ class _TreinoScreenState extends State<TreinoScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildBarraSupersetAtiva(Exercicio atual) {
+    const corSuperset = Color(0xFF00E5FF);
+    final parceiros = _controller.supersetParceiros;
+    final total = parceiros.length + 1;
+    final tituloGrupo = total == 2
+        ? 'SUPERSÉRIE (BI-SET)'
+        : total == 3
+            ? 'SUPERSÉRIE (TRI-SET)'
+            : 'SUPERSÉRIE ($total EXERCÍCIOS)';
+
+    int contarConcluidas(Exercicio ex) =>
+        ex.seriesDetalhes.where((s) => s.concluida).length;
+
+    return Container(
+      key: const Key('barra-superset-ativa'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: corSuperset.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: corSuperset.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.link_rounded, size: 15, color: corSuperset),
+              const SizedBox(width: 6),
+              Text(
+                tituloGrupo,
+                style: const TextStyle(
+                  color: corSuperset,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const Spacer(),
+              InkWell(
+                onTap: _abrirAdicionarSuperset,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.add_rounded, size: 14, color: corSuperset),
+                      const SizedBox(width: 2),
+                      Text(
+                        'Adicionar',
+                        style: TextStyle(
+                          color: corSuperset.withValues(alpha: 0.9),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: corSuperset.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: corSuperset, width: 1.2),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      atual.nome,
+                      style: const TextStyle(
+                        color: AppColors.textLight,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${contarConcluidas(atual)}/${atual.seriesDetalhes.length}',
+                      style: const TextStyle(
+                        color: corSuperset,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ...parceiros.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final parceiro = entry.value;
+                return InkWell(
+                  key: Key('chip-superset-parceiro-$idx'),
+                  onTap: () => _controller.alternarExercicioSuperset(idx),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: corSuperset.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.swap_horiz_rounded,
+                          size: 14,
+                          color: corSuperset,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          parceiro.nome,
+                          style: const TextStyle(
+                            color: AppColors.textDimmed,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${contarConcluidas(parceiro)}/${parceiro.seriesDetalhes.length}',
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
