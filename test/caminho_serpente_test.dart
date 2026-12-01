@@ -42,6 +42,10 @@ class FakeTreinoRepository extends Fake implements TreinoRepository {
   }
 
   @override
+  Future<void> atualizarSessaoCompleta(SessaoTreino sessao) =>
+      atualizarSessaoTreino(sessao);
+
+  @override
   Future<void> excluirSessaoTreino(int id) async {
     sessoes.removeWhere((s) => s.id == id);
   }

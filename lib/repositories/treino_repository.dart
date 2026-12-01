@@ -1,6 +1,9 @@
+import 'package:sqflite/sqflite.dart';
+
 import '../database/db_helper.dart';
 import '../models/catalogo_exercicios.dart';
 import '../models/exercicio.dart';
+import '../models/exercicio_config.dart';
 import '../models/ficha_treino.dart';
 import '../models/recorde_pessoal.dart';
 import '../models/serie.dart';
@@ -21,6 +24,9 @@ class TreinoRepository {
           'data': (sessao.data ?? DateTime.now()).toIso8601String(),
           'hora_registrada': sessao.horaRegistrada ? 1 : 0,
           'nome_treino': sessao.nomeTreino,
+          'nota': sessao.nota?.trim().isNotEmpty == true
+              ? sessao.nota!.trim()
+              : null,
           'duracao_segundos': sessao.duracaoSegundos,
           'descanso_total_segundos': sessao.descansoTotalSegundos,
         });
@@ -158,6 +164,7 @@ class TreinoRepository {
             data: DateTime.parse(row['data'] as String),
             horaRegistrada: ((row['hora_registrada'] as num?)?.toInt() ?? 0) == 1,
             nomeTreino: row['nome_treino'] as String?,
+            nota: row['nota'] as String?,
             duracaoSegundos: (row['duracao_segundos'] as num?)?.toInt() ?? 0,
             descansoTotalSegundos:
                 (row['descanso_total_segundos'] as num?)?.toInt() ?? 0,
@@ -183,6 +190,9 @@ class TreinoRepository {
           'data': (sessao.data ?? DateTime.now()).toIso8601String(),
           'hora_registrada': sessao.horaRegistrada ? 1 : 0,
           'nome_treino': sessao.nomeTreino,
+          'nota': sessao.nota?.trim().isNotEmpty == true
+              ? sessao.nota!.trim()
+              : null,
           'duracao_segundos': sessao.duracaoSegundos,
           'descanso_total_segundos': sessao.descansoTotalSegundos,
         },
@@ -191,6 +201,67 @@ class TreinoRepository {
       );
     } catch (e) {
       throw Exception('Erro ao atualizar sessao de treino: $e');
+    }
+  }
+
+  /// Atualiza os metadados e todos os exercícios/séries de uma sessão já salva em transação atômica.
+  Future<void> atualizarSessaoCompleta(SessaoTreino sessao) async {
+    try {
+      final db = await _databaseHelper.database;
+      if (sessao.id == null) return;
+      final sessaoId = sessao.id!;
+
+      await db.transaction((txn) async {
+        await txn.update(
+          'sessoes',
+          {
+            'data': (sessao.data ?? DateTime.now()).toIso8601String(),
+            'hora_registrada': sessao.horaRegistrada ? 1 : 0,
+            'nome_treino': sessao.nomeTreino,
+            'nota': sessao.nota?.trim().isNotEmpty == true
+                ? sessao.nota!.trim()
+                : null,
+            'duracao_segundos': sessao.duracaoSegundos,
+            'descanso_total_segundos': sessao.descansoTotalSegundos,
+          },
+          where: 'id = ?',
+          whereArgs: [sessaoId],
+        );
+
+        await txn.rawDelete(
+          'DELETE FROM series WHERE exercicio_id IN (SELECT id FROM exercicios WHERE sessao_id = ?)',
+          [sessaoId],
+        );
+        await txn.delete(
+          'exercicios',
+          where: 'sessao_id = ?',
+          whereArgs: [sessaoId],
+        );
+
+        for (final exercicio in sessao.exerciciosConcluidosHoje) {
+          if (exercicio.seriesDetalhes.isEmpty) continue;
+          final int exercicioId = await txn.insert('exercicios', {
+            'sessao_id': sessaoId,
+            'nome': exercicio.nome,
+            'grupo': exercicio.grupo,
+            'tipo_metrica': exercicio.tipoMetrica.codigo,
+          });
+
+          for (final serie in exercicio.seriesDetalhes) {
+            await txn.insert('series', {
+              'exercicio_id': exercicioId,
+              'peso': serie.peso ?? 0.0,
+              'reps': serie.reps ?? 0,
+              'duracao_segundos': serie.duracaoSegundos,
+              'concluida': serie.concluida ? 1 : 0,
+              'tipo': serie.tipo,
+              'rir': serie.rir,
+            });
+          }
+        }
+      });
+    } catch (e) {
+      throw Exception('Erro ao atualizar sessao completa: $e');
     }
   }
 
@@ -255,6 +326,9 @@ class TreinoRepository {
             'data': dataIso,
             'hora_registrada': sessao.horaRegistrada ? 1 : 0,
             'nome_treino': sessao.nomeTreino,
+            'nota': sessao.nota?.trim().isNotEmpty == true
+                ? sessao.nota!.trim()
+                : null,
             'duracao_segundos': sessao.duracaoSegundos,
             'descanso_total_segundos': sessao.descansoTotalSegundos,
           });
@@ -741,6 +815,144 @@ class TreinoRepository {
         }
       });
     } catch (_) {}
+  }
+
+  /// Busca as configurações persistentes (nota fixa e descanso padrão) de um exercício.
+  Future<ExercicioConfig?> buscarExercicioConfig(String nomeExercicio) async {
+    final chave = ExercicioConfig.normalizarNome(nomeExercicio);
+    if (chave.isEmpty) return null;
+    try {
+      final db = await _databaseHelper.database;
+      final rows = await db.query(
+        'exercicio_configs',
+        where: 'nome_normalizado = ?',
+        whereArgs: [chave],
+        limit: 1,
+      );
+      if (rows.isEmpty) return null;
+      final row = rows.first;
+      return ExercicioConfig(
+        nomeNormalizado: row['nome_normalizado'] as String? ?? chave,
+        notaFixa: row['nota_fixa'] as String?,
+        descansoPadraoSegundos:
+            (row['descanso_padrao_segundos'] as num?)?.toInt(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Lista todas as configurações persistentes de exercícios (usado no backup JSON).
+  Future<List<ExercicioConfig>> buscarTodasExercicioConfigs() async {
+    try {
+      final db = await _databaseHelper.database;
+      final rows = await db.query(
+        'exercicio_configs',
+        orderBy: 'nome_normalizado ASC',
+      );
+      return rows
+          .map(
+            (row) => ExercicioConfig(
+              nomeNormalizado: row['nome_normalizado'] as String? ?? '',
+              notaFixa: row['nota_fixa'] as String?,
+              descansoPadraoSegundos:
+                  (row['descanso_padrao_segundos'] as num?)?.toInt(),
+            ),
+          )
+          .where((c) => c.nomeNormalizado.isNotEmpty && !c.isVazia)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Salva ou atualiza parcialmente a nota fixa e/ou o descanso padrão de um exercício.
+  Future<ExercicioConfig?> salvarExercicioConfig({
+    required String nomeExercicio,
+    String? notaFixa,
+    bool atualizarNota = false,
+    int? descansoPadraoSegundos,
+    bool atualizarDescanso = false,
+  }) async {
+    final chave = ExercicioConfig.normalizarNome(nomeExercicio);
+    if (chave.isEmpty) return null;
+
+    try {
+      final db = await _databaseHelper.database;
+      final atual = await buscarExercicioConfig(chave);
+
+      final String? novaNota = atualizarNota
+          ? (notaFixa?.trim().isNotEmpty == true ? notaFixa!.trim() : null)
+          : atual?.notaFixa;
+
+      final int? novoDescanso = atualizarDescanso
+          ? (descansoPadraoSegundos != null && descansoPadraoSegundos > 0
+              ? descansoPadraoSegundos
+              : null)
+          : atual?.descansoPadraoSegundos;
+
+      final config = ExercicioConfig(
+        nomeNormalizado: chave,
+        notaFixa: novaNota,
+        descansoPadraoSegundos: novoDescanso,
+      );
+
+      if (config.isVazia) {
+        await db.delete(
+          'exercicio_configs',
+          where: 'nome_normalizado = ?',
+          whereArgs: [chave],
+        );
+        return null;
+      }
+
+      await db.insert(
+        'exercicio_configs',
+        {
+          'nome_normalizado': chave,
+          'nota_fixa': config.notaFixa,
+          'descanso_padrao_segundos': config.descansoPadraoSegundos,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      return config;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Importa configurações de exercícios (notas fixas e descansos) a partir de um backup.
+  Future<int> importarExercicioConfigs(
+    List<ExercicioConfig> configs, {
+    bool mesclar = true,
+  }) async {
+    try {
+      final db = await _databaseHelper.database;
+      return await db.transaction<int>((txn) async {
+        if (!mesclar) {
+          await txn.delete('exercicio_configs');
+        }
+        int total = 0;
+        for (final config in configs) {
+          if (config.nomeNormalizado.isEmpty || config.isVazia) continue;
+          await txn.insert(
+            'exercicio_configs',
+            {
+              'nome_normalizado': config.nomeNormalizado,
+              'nota_fixa': config.notaFixa,
+              'descanso_padrao_segundos': config.descansoPadraoSegundos,
+            },
+            conflictAlgorithm: mesclar
+                ? ConflictAlgorithm.ignore
+                : ConflictAlgorithm.replace,
+          );
+          total++;
+        }
+        return total;
+      });
+    } catch (_) {
+      return 0;
+    }
   }
 }
 

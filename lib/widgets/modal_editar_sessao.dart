@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../models/exercicio.dart';
 import '../models/sessao_treino.dart';
 import '../theme/app_colors.dart';
 import 'modal_ajuste_tempo_sessao.dart';
+import 'modal_editar_series_sessao.dart';
 import 'saiyajin_date_picker_modal.dart';
 import 'saiyajin_time_picker.dart';
 
@@ -20,10 +22,12 @@ class ModalEditarSessaoDialog extends StatefulWidget {
 
 class _ModalEditarSessaoDialogState extends State<ModalEditarSessaoDialog> {
   late final TextEditingController _nomeTreinoController;
+  late final TextEditingController _notaController;
   late DateTime _data;
   late bool _horaRegistrada;
   late int _duracaoSegundos;
   late int _descansoTotalSegundos;
+  late List<Exercicio> _exerciciosEditados;
   String? _divisaoSelecionada;
 
   final List<String> _divisoesPadrao = const [
@@ -37,10 +41,18 @@ class _ModalEditarSessaoDialogState extends State<ModalEditarSessaoDialog> {
     super.initState();
     final nomeAtual = widget.sessao.nomeTreino ?? '';
     _nomeTreinoController = TextEditingController(text: nomeAtual);
+    _notaController = TextEditingController(text: widget.sessao.nota ?? '');
     _data = widget.sessao.data ?? DateTime.now();
     _horaRegistrada = widget.sessao.horaRegistrada;
     _duracaoSegundos = widget.sessao.duracaoSegundos;
     _descansoTotalSegundos = widget.sessao.descansoTotalSegundos;
+    _exerciciosEditados = widget.sessao.exerciciosConcluidosHoje
+        .map(
+          (e) => e.copyWith(
+            seriesDetalhes: e.seriesDetalhes.map((s) => s.copy()).toList(),
+          ),
+        )
+        .toList();
 
     if (nomeAtual.isNotEmpty && _divisoesPadrao.contains(nomeAtual)) {
       _divisaoSelecionada = nomeAtual;
@@ -50,7 +62,18 @@ class _ModalEditarSessaoDialogState extends State<ModalEditarSessaoDialog> {
   @override
   void dispose() {
     _nomeTreinoController.dispose();
+    _notaController.dispose();
     super.dispose();
+  }
+
+  Future<void> _abrirEditarSeries() async {
+    final editados = await ModalEditarSeriesSessaoDialog.show(
+      context,
+      exercicios: _exerciciosEditados,
+    );
+    if (editados != null && mounted) {
+      setState(() => _exerciciosEditados = editados);
+    }
   }
 
   void _selecionarDivisao(String divisao) {
@@ -122,8 +145,12 @@ class _ModalEditarSessaoDialogState extends State<ModalEditarSessaoDialog> {
     if (!_horaRegistrada) return null;
     final inicio = SessaoTreino.formatarHoraMinuto(_data);
     if (_duracaoSegundos > 0) {
-      final fim = _data.add(Duration(seconds: _duracaoSegundos));
-      return '$inicio – ${SessaoTreino.formatarHoraMinuto(fim)}';
+      final fim = SessaoTreino.formatarHoraMinuto(
+        _data.add(Duration(seconds: _duracaoSegundos)),
+      );
+      if (fim != inicio) {
+        return '$inicio – $fim';
+      }
     }
     return inicio;
   }
@@ -586,6 +613,121 @@ class _ModalEditarSessaoDialogState extends State<ModalEditarSessaoDialog> {
                   }
                 },
               ),
+              const SizedBox(height: 14),
+
+              // Nota da Sessão
+              const Text(
+                'NOTA DA SESSÃO (OPCIONAL)',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textDimmed,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _notaController,
+                maxLines: 2,
+                minLines: 1,
+                style: const TextStyle(
+                  color: AppColors.textLight,
+                  fontSize: 13,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'Ex.: Dormi pouco, ombro cansado, treino excelente...',
+                  hintStyle: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.sticky_note_2_outlined,
+                    color: AppColors.textDimmed,
+                    size: 18,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.background,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.cardBorder),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                      width: 1.4,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // Botão para editar exercícios e séries da sessão
+              if (_exerciciosEditados.isNotEmpty) ...[
+                InkWell(
+                  key: const Key('btn-abrir-editar-series-sessao'),
+                  onTap: _abrirEditarSeries,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.accent.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.tune_rounded,
+                          color: AppColors.accent,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Builder(
+                            builder: (_) {
+                              final totalEx = _exerciciosEditados.length;
+                              final totalSer = _exerciciosEditados.fold<int>(
+                                0,
+                                (acc, e) => acc + e.seriesDetalhes.length,
+                              );
+                              final labelEx = totalEx == 1
+                                  ? '1 exercício'
+                                  : '$totalEx exercícios';
+                              final labelSer = totalSer == 1
+                                  ? '1 série'
+                                  : '$totalSer séries';
+                              return Text(
+                                'Editar séries ($labelEx • $labelSer)',
+                                style: const TextStyle(
+                                  color: AppColors.textLight,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.accent,
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
 
               // Botões
@@ -625,12 +767,16 @@ class _ModalEditarSessaoDialogState extends State<ModalEditarSessaoDialog> {
                       child: ElevatedButton.icon(
                         onPressed: () {
                           final nomeTreinoFinal = _nomeTreinoController.text.trim();
+                          final notaFinal = _notaController.text.trim();
                           final sessaoEditada = widget.sessao.copyWith(
                             nomeTreino: nomeTreinoFinal.isNotEmpty ? nomeTreinoFinal : null,
+                            nota: notaFinal.isNotEmpty ? notaFinal : null,
+                            limparNota: notaFinal.isEmpty,
                             data: _data,
                             horaRegistrada: _horaRegistrada,
                             duracaoSegundos: _duracaoSegundos,
                             descansoTotalSegundos: _descansoTotalSegundos,
+                            exerciciosConcluidosHoje: _exerciciosEditados,
                           );
                           Navigator.pop(context, sessaoEditada);
                         },

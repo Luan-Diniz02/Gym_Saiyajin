@@ -21,11 +21,14 @@ class _ConfigTempoDescansoModalState extends State<ConfigTempoDescansoModal> {
   static const List<int> _temposPreDefinidos = [45, 60, 90, 120, 180, 240];
 
   late int _tempoSelecionado;
+  late bool _apenasExercicioAtual;
 
   @override
   void initState() {
     super.initState();
     _tempoSelecionado = widget.controller.tempoDescansoPadrao;
+    _apenasExercicioAtual =
+        widget.controller.exercicioAtualTemDescansoPersonalizado;
   }
 
   void _ajustarTempo(int delta) {
@@ -180,7 +183,109 @@ class _ConfigTempoDescansoModalState extends State<ConfigTempoDescansoModal> {
               ],
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
+
+            // Seletor de escopo (Global vs Exercício Atual)
+            if (widget.controller.exercicioAtual != null) ...[
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        key: const Key('btn-descanso-escopo-global'),
+                        onTap: () =>
+                            setState(() => _apenasExercicioAtual = false),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: !_apenasExercicioAtual
+                                ? AppColors.primary.withValues(alpha: 0.18)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: !_apenasExercicioAtual
+                                  ? AppColors.primary
+                                  : Colors.transparent,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            'PADRÃO GLOBAL',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: !_apenasExercicioAtual
+                                  ? AppColors.primary
+                                  : AppColors.textDimmed,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: GestureDetector(
+                        key: const Key('btn-descanso-escopo-exercicio'),
+                        onTap: () =>
+                            setState(() => _apenasExercicioAtual = true),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: _apenasExercicioAtual
+                                ? AppColors.accent.withValues(alpha: 0.18)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: _apenasExercicioAtual
+                                  ? AppColors.accent
+                                  : Colors.transparent,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            'ESTE EXERCÍCIO',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: _apenasExercicioAtual
+                                  ? AppColors.accent
+                                  : AppColors.textDimmed,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (widget.controller.exercicioAtualTemDescansoPersonalizado) ...[
+                const SizedBox(height: 6),
+                TextButton(
+                  onPressed: () async {
+                    await widget.controller.limparTempoDescansoExercicioAtual();
+                    if (context.mounted) Navigator.pop(context);
+                  },
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.textDimmed,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: Text(
+                    'Usar padrão global (${widget.controller.formatarSegundos(widget.controller.tempoDescansoGlobal)})',
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ),
+              ] else
+                const SizedBox(height: 14),
+            ] else
+              const SizedBox(height: 6),
 
             // Botões de Ação
             Row(
@@ -217,10 +322,19 @@ class _ConfigTempoDescansoModalState extends State<ConfigTempoDescansoModal> {
                   child: SizedBox(
                     height: 48,
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
                         HapticFeedback.mediumImpact();
-                        widget.controller.atualizarTempoDescanso(_tempoSelecionado);
-                        Navigator.pop(context);
+                        if (_apenasExercicioAtual &&
+                            widget.controller.exercicioAtual != null) {
+                          await widget.controller
+                              .atualizarTempoDescansoExercicioAtual(
+                            _tempoSelecionado,
+                          );
+                        } else {
+                          widget.controller
+                              .atualizarTempoDescanso(_tempoSelecionado);
+                        }
+                        if (context.mounted) Navigator.pop(context);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,

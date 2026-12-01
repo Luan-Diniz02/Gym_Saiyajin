@@ -53,7 +53,7 @@ class HistoricoController extends ChangeNotifier {
   }
 
   Future<void> atualizarSessao(SessaoTreino sessaoAtualizada) async {
-    await _repository.atualizarSessaoTreino(sessaoAtualizada);
+    await _repository.atualizarSessaoCompleta(sessaoAtualizada);
     final index = _sessoesTreino.indexWhere((s) => s.id == sessaoAtualizada.id);
     if (index != -1) {
       _sessoesTreino[index] = sessaoAtualizada;

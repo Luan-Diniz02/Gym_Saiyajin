@@ -181,7 +181,7 @@ class _TelaBaseState extends State<TelaBase> {
               ],
             ),
             content: const Text(
-              'Você possui um treino em andamento. Deseja realmente sair do aplicativo?',
+              'Você possui um treino em andamento. Ao sair do aplicativo, o treino não salvo será descartado.',
               style: TextStyle(
                 color: AppColors.textDimmed,
                 fontSize: 13.5,
@@ -249,6 +249,7 @@ class _TelaBaseState extends State<TelaBase> {
         );
 
         if (confirmarSaida == true) {
+          await _treinoController.descartarTreinoEmAndamento();
           await SystemNavigator.pop();
         }
       },

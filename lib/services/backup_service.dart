@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../models/exercicio_config.dart';
 import '../models/ficha_treino.dart';
 import '../models/sessao_treino.dart';
 import '../repositories/treino_repository.dart';
@@ -38,6 +39,7 @@ class BackupService {
     try {
       final sessoes = await _repository.buscarHistoricoTreinos();
       final fichas = await _repository.buscarFichas();
+      final exercicioConfigs = await _repository.buscarTodasExercicioConfigs();
       final prefsExerciciosRaw = await _preferencesService
           .lerString(PreferencesService.keyExerciciosCustomizados);
 
@@ -65,12 +67,13 @@ class BackupService {
 
       final Map<String, dynamic> backupData = {
         'app': 'Gym Saiyajin',
-        'versao_backup': 3,
+        'versao_backup': 4,
         'data_exportacao': DateTime.now().toIso8601String(),
         'total_sessoes': sessoes.length,
         'total_fichas': fichas.length,
         'sessoes': sessoes.map((s) => s.toJson()).toList(),
         'fichas': fichas.map((f) => f.toJson()).toList(),
+        'exercicio_configs': exercicioConfigs.map((c) => c.toJson()).toList(),
         'perfil_usuario': perfilUsuario,
         'exercicios_customizados': exerciciosCustomizados,
       };
@@ -179,6 +182,18 @@ class BackupService {
           fichasParaImportar,
           mesclar: mesclar,
         );
+      }
+
+      // 2.5. Restaurar configurações por exercício (notas fixas e descansos personalizados)
+      if (data.containsKey('exercicio_configs') &&
+          data['exercicio_configs'] is List) {
+        final configsRaw = data['exercicio_configs'] as List<dynamic>;
+        final configs = configsRaw
+            .whereType<Map<String, dynamic>>()
+            .map(ExercicioConfig.fromJson)
+            .where((c) => c.nomeNormalizado.isNotEmpty && !c.isVazia)
+            .toList();
+        await _repository.importarExercicioConfigs(configs, mesclar: mesclar);
       }
 
       // 3. Restaurar Perfil do Usuário e Medidas se existirem

@@ -9,6 +9,7 @@ class PreferencesService {
   static const String keyPercentualGordura = 'progresso_percentual_gordura';
   static const String keyExerciciosCustomizados = 'exercicios_customizados';
   static const String keyExerciciosCustomizadosRemovidos = 'exercicios_customizados_removidos';
+  static const String keyTreinoRascunho = 'treino_rascunho_ativo_v1';
 
   Future<void> salvarInt(String chave, int valor) async {
     final prefs = await SharedPreferences.getInstance();

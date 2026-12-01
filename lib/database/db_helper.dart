@@ -28,7 +28,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 5,
+      version: 6,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON;');
       },
@@ -127,11 +127,28 @@ class DatabaseHelper {
         );
       }
     }
+    if (oldVersion < 6 && newVersion >= 6) {
+      final sessoesInfo = await db.rawQuery('PRAGMA table_info(sessoes);');
+      final sessoesCols = sessoesInfo
+          .map((c) => (c['name'] as String? ?? '').toLowerCase())
+          .toSet();
+      if (sessoesInfo.isNotEmpty && !sessoesCols.contains('nota')) {
+        await db.execute('ALTER TABLE sessoes ADD COLUMN nota TEXT;');
+      }
+
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS exercicio_configs (
+          nome_normalizado TEXT PRIMARY KEY,
+          nota_fixa TEXT,
+          descanso_padrao_segundos INTEGER
+        )
+      ''');
+    }
   }
 
   /// Cria todo o schema de tabelas e índices em uma instância de Database (útil para testes unitários).
   static Future<void> createSchema(Database db) async {
-    await instance._createDB(db, 5);
+    await instance._createDB(db, 6);
   }
 
   /// Executa a migração incremental em uma instância de Database (útil para testes unitários).
@@ -150,6 +167,7 @@ class DatabaseHelper {
         data TEXT NOT NULL,
         hora_registrada INTEGER NOT NULL DEFAULT 0,
         nome_treino TEXT,
+        nota TEXT,
         duracao_segundos INTEGER DEFAULT 0,
         descanso_total_segundos INTEGER DEFAULT 0
       )
@@ -198,6 +216,14 @@ class DatabaseHelper {
         series_padrao INTEGER NOT NULL DEFAULT 3,
         tipo_metrica TEXT NOT NULL DEFAULT 'peso_reps',
         FOREIGN KEY (ficha_id) REFERENCES fichas (id) ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE exercicio_configs (
+        nome_normalizado TEXT PRIMARY KEY,
+        nota_fixa TEXT,
+        descanso_padrao_segundos INTEGER
       )
     ''');
 

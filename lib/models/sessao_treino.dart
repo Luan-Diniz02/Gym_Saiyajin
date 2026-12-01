@@ -5,6 +5,7 @@ class SessaoTreino {
   final DateTime? data;
   final bool horaRegistrada;
   final String? nomeTreino;
+  final String? nota;
   final int duracaoSegundos;
   final int descansoTotalSegundos;
   final List<Exercicio> exerciciosConcluidosHoje;
@@ -15,6 +16,7 @@ class SessaoTreino {
     this.data,
     this.horaRegistrada = false,
     this.nomeTreino,
+    this.nota,
     this.duracaoSegundos = 0,
     this.descansoTotalSegundos = 0,
     required this.exerciciosConcluidosHoje,
@@ -30,6 +32,8 @@ class SessaoTreino {
     DateTime? data,
     bool? horaRegistrada,
     String? nomeTreino,
+    String? nota,
+    bool limparNota = false,
     int? duracaoSegundos,
     int? descansoTotalSegundos,
     List<Exercicio>? exerciciosConcluidosHoje,
@@ -40,6 +44,7 @@ class SessaoTreino {
       data: data ?? this.data,
       horaRegistrada: horaRegistrada ?? this.horaRegistrada,
       nomeTreino: nomeTreino ?? this.nomeTreino,
+      nota: limparNota ? null : (nota ?? this.nota),
       duracaoSegundos: duracaoSegundos ?? this.duracaoSegundos,
       descansoTotalSegundos:
           descansoTotalSegundos ?? this.descansoTotalSegundos,
@@ -80,8 +85,12 @@ class SessaoTreino {
     if (!horaRegistrada || data == null) return null;
     final inicio = formatarHoraMinuto(data!);
     if (duracaoSegundos > 0) {
-      final fim = data!.add(Duration(seconds: duracaoSegundos));
-      return '$inicio – ${formatarHoraMinuto(fim)}';
+      final fim = formatarHoraMinuto(
+        data!.add(Duration(seconds: duracaoSegundos)),
+      );
+      if (fim != inicio) {
+        return '$inicio – $fim';
+      }
     }
     return inicio;
   }
@@ -139,6 +148,7 @@ class SessaoTreino {
       'data': data?.toIso8601String(),
       'horaRegistrada': horaRegistrada,
       'nomeTreino': nomeTreino,
+      if (nota != null && nota!.trim().isNotEmpty) 'nota': nota,
       'duracaoSegundos': duracaoSegundos,
       'descansoTotalSegundos': descansoTotalSegundos,
       'exercicios': exerciciosConcluidosHoje.map((e) => e.toJson()).toList(),
@@ -147,6 +157,7 @@ class SessaoTreino {
 
   factory SessaoTreino.fromJson(Map<String, dynamic> json) {
     final exerciciosList = (json['exercicios'] as List<dynamic>?) ?? [];
+    final notaRaw = (json['nota'] as String?)?.trim();
     return SessaoTreino(
       id: json['id'] as int?,
       data: json['data'] != null
@@ -154,6 +165,7 @@ class SessaoTreino {
           : null,
       horaRegistrada: (json['horaRegistrada'] as bool?) ?? false,
       nomeTreino: json['nomeTreino'] as String?,
+      nota: (notaRaw != null && notaRaw.isNotEmpty) ? notaRaw : null,
       duracaoSegundos: (json['duracaoSegundos'] as num?)?.toInt() ?? 0,
       descansoTotalSegundos:
           (json['descansoTotalSegundos'] as num?)?.toInt() ?? 0,

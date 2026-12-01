@@ -566,6 +566,7 @@ class _TreinoScreenState extends State<TreinoScreen> {
         descartarAtual: resultado.descartarAtual,
         duracaoSegundosPersonalizada: resultado.duracaoSegundos,
         descansoTotalSegundosPersonalizado: resultado.descansoTotalSegundos,
+        notaSessao: resultado.notaSessao,
       );
 
       if (resultado.salvarComoFicha &&
@@ -743,6 +744,73 @@ class _TreinoScreenState extends State<TreinoScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
+                if (_controller.rascunhoRestaurado) ...[
+                  Container(
+                    key: const Key('banner-rascunho-restaurado'),
+                    margin: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.restore_rounded,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Text(
+                            'Treino em andamento restaurado automaticamente.',
+                            style: TextStyle(
+                              color: AppColors.textLight,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _controller.descartarAvisoRascunhoRestaurado,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          child: const Text(
+                            'OK',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _controller.descartarTreinoEmAndamento,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.danger,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          child: const Text(
+                            'DESCARTAR',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 ValueListenableBuilder<int>(
                   valueListenable: _controller.tempoDescansoNotifier,
                   builder: (context, tempoRestante, _) {
@@ -1258,6 +1326,292 @@ class _TreinoScreenState extends State<TreinoScreen> {
     );
   }
 
+  Future<void> _abrirModalNotaFixaExercicio(Exercicio exercicio) async {
+    final notaAtual = _controller.obterNotaFixaExercicio(exercicio.nome) ?? '';
+    final ctrl = TextEditingController(text: notaAtual);
+
+    final novaNota = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: AppColors.cardBorder),
+          ),
+          title: Row(
+            children: [
+              const Icon(
+                Icons.push_pin_rounded,
+                color: AppColors.accent,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'NOTA FIXA • ${exercicio.nome.toUpperCase()}',
+                  style: const TextStyle(
+                    color: AppColors.textLight,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.5,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Aparece automaticamente em todos os treinos futuros deste exercício.',
+                style: TextStyle(color: AppColors.textDimmed, fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                maxLines: 3,
+                minLines: 2,
+                style: const TextStyle(color: AppColors.textLight, fontSize: 13),
+                decoration: InputDecoration(
+                  hintText: 'Ex.: Banco no furo 3 • pegada aberta • usar strap',
+                  hintStyle: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.background,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.cardBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.cardBorder),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                      width: 1.4,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            if (notaAtual.isNotEmpty)
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, ''),
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                child: const Text(
+                  'LIMPAR',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                ),
+              ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              style: TextButton.styleFrom(foregroundColor: AppColors.textDimmed),
+              child: const Text(
+                'CANCELAR',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(dialogContext, ctrl.text.trim()),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.background,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text(
+                'SALVAR',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    ctrl.dispose();
+    if (novaNota != null) {
+      await _controller.salvarNotaFixaExercicio(exercicio.nome, novaNota);
+    }
+  }
+
+  Widget _buildBarraNotaEDescansoExercicio(Exercicio exercicio) {
+    final notaFixa = _controller.obterNotaFixaExercicio(exercicio.nome);
+    final descansoCustom =
+        _controller.obterDescansoPersonalizadoExercicio(exercicio.nome);
+
+    if (notaFixa == null) {
+      return Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          InkWell(
+            key: const Key('btn-nota-fixa-exercicio'),
+            onTap: () => _abrirModalNotaFixaExercicio(exercicio),
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.note_add_outlined,
+                    size: 13,
+                    color: AppColors.textDimmed,
+                  ),
+                  SizedBox(width: 5),
+                  Text(
+                    'Nota fixa',
+                    style: TextStyle(
+                      color: AppColors.textDimmed,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (descansoCustom != null)
+            InkWell(
+              onTap: _abrirConfigTempoDescanso,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.timer_outlined,
+                      size: 12,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _controller.formatarSegundos(descansoCustom),
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          key: const Key('btn-nota-fixa-exercicio'),
+          onTap: () => _abrirModalNotaFixaExercicio(exercicio),
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: AppColors.accent.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.accent.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.push_pin_rounded,
+                  size: 15,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    notaFixa,
+                    style: const TextStyle(
+                      color: AppColors.textLight,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (descansoCustom != null) ...[
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: _abrirConfigTempoDescanso,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.timer_outlined,
+                            size: 11,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            _controller.formatarSegundos(descansoCustom),
+                            style: const TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildExercicioAtual() {
     final exercicioAtual = _controller.exercicioAtual;
     if (exercicioAtual == null) {
@@ -1409,7 +1763,9 @@ class _TreinoScreenState extends State<TreinoScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 14),
+        _buildBarraNotaEDescansoExercicio(exercicioAtual),
+        const SizedBox(height: 20),
 
         const Align(
           alignment: Alignment.centerLeft,

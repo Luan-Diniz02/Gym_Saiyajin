@@ -1505,6 +1505,45 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
                 ],
               ),
             ),
+            // Nota da sessão (se houver)
+            if (diaTreino.sessao.nota != null &&
+                diaTreino.sessao.nota!.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 50.0, bottom: 10.0),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.sticky_note_2_outlined,
+                        size: 14,
+                        color: AppColors.accent,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          diaTreino.sessao.nota!.trim(),
+                          style: const TextStyle(
+                            color: AppColors.textDimmed,
+                            fontSize: 12,
+                            height: 1.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             // Cards dos exercícios da sessão (sempre expandidos)
             Padding(
               padding: const EdgeInsets.only(left: 50.0, bottom: 28.0),

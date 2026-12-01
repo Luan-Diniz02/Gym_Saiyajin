@@ -14,6 +14,7 @@ import 'scouter_icon.dart';
 class ResultadoEncerrarTreino {
   final bool descartarAtual;
   final String? nomeTreino;
+  final String? notaSessao;
   final bool salvarComoFicha;
   final String? nomeFicha;
   final int? duracaoSegundos;
@@ -22,6 +23,7 @@ class ResultadoEncerrarTreino {
   ResultadoEncerrarTreino({
     required this.descartarAtual,
     this.nomeTreino,
+    this.notaSessao,
     required this.salvarComoFicha,
     this.nomeFicha,
     this.duracaoSegundos,
@@ -46,6 +48,7 @@ class ModalEncerrarTreinoDialog extends StatefulWidget {
 class _ModalEncerrarTreinoDialogState extends State<ModalEncerrarTreinoDialog> {
   late final TextEditingController _nomeTreinoController;
   late final TextEditingController _nomeFichaController;
+  late final TextEditingController _notaSessaoController;
 
   late int _duracaoSegundos;
   late int _descansoTotalSegundos;
@@ -66,6 +69,7 @@ class _ModalEncerrarTreinoDialogState extends State<ModalEncerrarTreinoDialog> {
     final nomeAtual = widget.controller.nomeTreino ?? '';
     _nomeTreinoController = TextEditingController(text: nomeAtual);
     _nomeFichaController = TextEditingController(text: nomeAtual.isNotEmpty ? nomeAtual : 'Minha Ficha');
+    _notaSessaoController = TextEditingController(text: widget.controller.notaSessao ?? '');
 
     _duracaoSegundos = widget.controller.duracaoTreinoSegundos;
     _descansoTotalSegundos = widget.controller.descansoTotalSegundos;
@@ -79,6 +83,7 @@ class _ModalEncerrarTreinoDialogState extends State<ModalEncerrarTreinoDialog> {
   void dispose() {
     _nomeTreinoController.dispose();
     _nomeFichaController.dispose();
+    _notaSessaoController.dispose();
     super.dispose();
   }
 
@@ -938,7 +943,62 @@ class _ModalEncerrarTreinoDialogState extends State<ModalEncerrarTreinoDialog> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
+
+              // Nota da Sessão (opcional)
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'NOTA DA SESSÃO (OPCIONAL)',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textDimmed,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _notaSessaoController,
+                maxLines: 2,
+                minLines: 1,
+                style: const TextStyle(
+                  color: AppColors.textLight,
+                  fontSize: 13,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'Nota da sessão (opcional — ex.: sono, energia, dor)',
+                  hintStyle: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.sticky_note_2_outlined,
+                    color: AppColors.textDimmed,
+                    size: 18,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.background,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.cardBorder),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                      width: 1.4,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
 
               // Botões de Ação do Rodapé
               Row(
@@ -978,12 +1038,14 @@ class _ModalEncerrarTreinoDialogState extends State<ModalEncerrarTreinoDialog> {
                         onPressed: () {
                           final nomeTreinoFinal = _nomeTreinoController.text.trim();
                           final nomeFichaFinal = _nomeFichaController.text.trim();
+                          final notaFinal = _notaSessaoController.text.trim();
 
                           Navigator.pop(
                             context,
                             ResultadoEncerrarTreino(
                               descartarAtual: _descartarAtual,
                               nomeTreino: nomeTreinoFinal.isNotEmpty ? nomeTreinoFinal : null,
+                              notaSessao: notaFinal.isNotEmpty ? notaFinal : null,
                               salvarComoFicha: _salvarComoFicha,
                               nomeFicha: nomeFichaFinal.isNotEmpty ? nomeFichaFinal : nomeTreinoFinal,
                               duracaoSegundos: _duracaoSegundos,

@@ -302,7 +302,7 @@ void main() {
         'tipo': 'normal',
       });
 
-      await DatabaseHelper.upgradeSchema(dbMig, 4, 5);
+      await DatabaseHelper.upgradeSchema(dbMig, 4, 6);
 
       final repo = TreinoRepository(
         databaseHelper: DatabaseHelper.withDatabase(dbMig),

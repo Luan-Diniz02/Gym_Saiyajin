@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../models/catalogo_exercicios.dart';
 import '../models/exercicio.dart';
+import '../models/exercicio_config.dart';
 import '../models/ficha_treino.dart';
 import '../models/recorde_pessoal.dart';
 import '../models/serie.dart';
@@ -15,6 +16,7 @@ import '../repositories/treino_repository.dart';
 import '../services/exercicio_custom_midia_service.dart';
 import '../services/notification_service.dart';
 import '../services/preferences_service.dart';
+import '../services/treino_rascunho_service.dart';
 
 enum TipoAnomaliaSerie {
   inversaoPesoReps,
@@ -61,14 +63,22 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
   final TreinoRepository _repository;
   final PreferencesService _preferencesService;
   final NotificationService _notificationService;
+  final TreinoRascunhoService _rascunhoService;
   final SessaoTreino _sessaoTreino = SessaoTreino.vazia();
 
   String? _nomeTreino;
   String? get nomeTreino => _nomeTreino;
 
+  String? _notaSessao;
+  String? get notaSessao => _notaSessao;
+
+  bool _rascunhoRestaurado = false;
+  bool get rascunhoRestaurado => _rascunhoRestaurado;
+
   final Map<String, List<Serie>> _ultimasSeriesCache = {};
   final Map<String, RecordePessoal> _recordesBaseCache = {};
   final Map<String, RecordePessoal> _recordesBatidosHoje = {};
+  final Map<String, ExercicioConfig> _exercicioConfigsCache = {};
 
   Map<String, RecordePessoal> get recordesBatidosHoje =>
       UnmodifiableMapView(_recordesBatidosHoje);
@@ -119,9 +129,12 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     required TreinoRepository repository,
     required PreferencesService preferencesService,
     required NotificationService notificationService,
+    TreinoRascunhoService? rascunhoService,
   })  : _repository = repository,
         _preferencesService = preferencesService,
-        _notificationService = notificationService {
+        _notificationService = notificationService,
+        _rascunhoService = rascunhoService ??
+            TreinoRascunhoService(preferencesService: preferencesService) {
     WidgetsBinding.instance.addObserver(this);
     _carregarPreferencias();
     carregarFichas();
@@ -129,6 +142,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
 
   Timer? _timer;
   DateTime? _timerEndTime;
+  int _tempoDescansoGlobal = 90;
   int _tempoDescansoPadrao = 90;
   int _tempoAtual = 90;
   bool _isTimerRodando = false;
@@ -176,8 +190,25 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
         return oldValue;
       });
 
+  int get tempoDescansoGlobal => _tempoDescansoGlobal;
   int get tempoDescansoPadrao => _tempoDescansoPadrao;
   int get tempoAtual => _tempoAtual;
+
+  String? obterNotaFixaExercicio(String nomeExercicio) {
+    final chave = ExercicioConfig.normalizarNome(nomeExercicio);
+    return _exercicioConfigsCache[chave]?.notaFixa;
+  }
+
+  int? obterDescansoPersonalizadoExercicio(String nomeExercicio) {
+    final chave = ExercicioConfig.normalizarNome(nomeExercicio);
+    return _exercicioConfigsCache[chave]?.descansoPadraoSegundos;
+  }
+
+  bool get exercicioAtualTemDescansoPersonalizado {
+    final atual = _sessaoTreino.exercicioAtual;
+    if (atual == null) return false;
+    return obterDescansoPersonalizadoExercicio(atual.nome) != null;
+  }
   bool get isTimerRodando => _isTimerRodando;
   int get descansoFinalizadoEvento => _descansoFinalizadoEvento;
   DateTime get dataSessao => _dataSessao;
@@ -274,6 +305,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       _dataSessao.hour,
       _dataSessao.minute,
     );
+    _agendarSalvarRascunho();
     notifyListeners();
   }
 
@@ -286,6 +318,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       minuto.clamp(0, 59),
     );
     _horaSessaoEditadaManualmente = true;
+    _agendarSalvarRascunho();
     notifyListeners();
   }
 
@@ -325,6 +358,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       _iniciarTickerSessao();
     }
     duracaoTreinoNotifier.value = duracaoTreinoSegundos;
+    _agendarSalvarRascunho();
     notifyListeners();
   }
 
@@ -341,6 +375,193 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
   void definirNomeTreino(String? nome) {
     final valor = nome?.trim();
     _nomeTreino = (valor == null || valor.isEmpty) ? null : valor;
+    _agendarSalvarRascunho();
+    notifyListeners();
+  }
+
+  void definirNotaSessao(String? nota) {
+    final valor = nota?.trim();
+    _notaSessao = (valor == null || valor.isEmpty) ? null : valor;
+    _agendarSalvarRascunho();
+    notifyListeners();
+  }
+
+  void descartarAvisoRascunhoRestaurado() {
+    if (!_rascunhoRestaurado) return;
+    _rascunhoRestaurado = false;
+    notifyListeners();
+  }
+
+  Future<void> descartarTreinoEmAndamento() async {
+    _sessaoTreino.exerciciosConcluidosHoje.clear();
+    _sessaoTreino.exercicioAtual = null;
+    _nomeTreino = null;
+    _notaSessao = null;
+    _rascunhoRestaurado = false;
+    _recordesBatidosHoje.clear();
+    _recordesBaseCache.clear();
+    _exerciciosFichaPendentes.clear();
+    _timer?.cancel();
+    _timerEndTime = null;
+    _inicioDescansoAtual = null;
+    _sessaoTimer?.cancel();
+    _inicioTreino = null;
+    _inicioPausaAtual = null;
+    _tempoPausadoTotal = Duration.zero;
+    _descansoTotalSegundos = 0;
+    _treinoPausado = false;
+    unawaited(_notificationService.cancelarNotificacao());
+    duracaoTreinoNotifier.value = 0;
+    _tempoDescansoPadrao = _tempoDescansoGlobal;
+    _atualizarTempoAtual(_tempoDescansoGlobal);
+    _isTimerRodando = false;
+    _dataSessao = DateTime.now();
+    _horaSessaoEditadaManualmente = false;
+    await _rascunhoService.limparRascunho();
+    notifyListeners();
+  }
+
+  void _agendarSalvarRascunho() {
+    if (!treinoAtivo && _exerciciosFichaPendentes.isEmpty) return;
+    final rascunho = TreinoRascunho(
+      dataSessao: _dataSessao,
+      horaSessaoEditadaManualmente: _horaSessaoEditadaManualmente,
+      nomeTreino: _nomeTreino,
+      notaSessao: _notaSessao,
+      inicioTreino: _inicioTreino,
+      treinoPausado: _treinoPausado,
+      inicioPausaAtual: _inicioPausaAtual,
+      tempoPausadoTotalMs: _tempoPausadoTotal.inMilliseconds,
+      descansoTotalSegundos: _descansoTotalSegundos,
+      exercicioAtual: _sessaoTreino.exercicioAtual?.copyWith(),
+      exerciciosConcluidosHoje: _sessaoTreino.exerciciosConcluidosHoje
+          .map((e) => e.copyWith())
+          .toList(),
+      exerciciosFichaPendentes: List<FichaExercicioItem>.from(
+        _exerciciosFichaPendentes,
+      ),
+    );
+    unawaited(_rascunhoService.salvarRascunho(rascunho));
+  }
+
+  Future<bool> restaurarRascunhoSeExistir() async {
+    if (treinoAtivo) return false;
+    final rascunho = await _rascunhoService.carregarRascunho();
+    if (rascunho == null || !rascunho.temConteudoAtivo) return false;
+
+    _dataSessao = rascunho.dataSessao;
+    _horaSessaoEditadaManualmente = rascunho.horaSessaoEditadaManualmente;
+    _nomeTreino = rascunho.nomeTreino;
+    _notaSessao = rascunho.notaSessao;
+    _inicioTreino = rascunho.inicioTreino;
+    _treinoPausado = rascunho.treinoPausado;
+    _inicioPausaAtual = rascunho.inicioPausaAtual;
+    _tempoPausadoTotal = Duration(milliseconds: rascunho.tempoPausadoTotalMs);
+    _descansoTotalSegundos = rascunho.descansoTotalSegundos;
+    _sessaoTreino.exercicioAtual = rascunho.exercicioAtual;
+    _sessaoTreino.exerciciosConcluidosHoje
+      ..clear()
+      ..addAll(rascunho.exerciciosConcluidosHoje);
+    _exerciciosFichaPendentes = List<FichaExercicioItem>.from(
+      rascunho.exerciciosFichaPendentes,
+    );
+    _rascunhoRestaurado = true;
+
+    if (_inicioTreino != null) {
+      duracaoTreinoNotifier.value = duracaoTreinoSegundos;
+      if (!_treinoPausado) {
+        _iniciarTickerSessao();
+      }
+    }
+
+    if (_sessaoTreino.exercicioAtual != null) {
+      unawaited(carregarSeriesAnteriores(_sessaoTreino.exercicioAtual!.nome));
+    }
+
+    notifyListeners();
+    return true;
+  }
+
+  void _aplicarDescansoDoExercicioAtual() {
+    final atual = _sessaoTreino.exercicioAtual;
+    final descansoPersonalizado = atual != null
+        ? obterDescansoPersonalizadoExercicio(atual.nome)
+        : null;
+    final novoAlvo = descansoPersonalizado ?? _tempoDescansoGlobal;
+    _tempoDescansoPadrao = novoAlvo;
+    if (!_isTimerRodando) {
+      _atualizarTempoAtual(novoAlvo);
+    }
+  }
+
+  Future<void> salvarNotaFixaExercicio(
+    String nomeExercicio,
+    String? notaFixa,
+  ) async {
+    final chave = ExercicioConfig.normalizarNome(nomeExercicio);
+    if (chave.isEmpty) return;
+
+    final config = await _repository.salvarExercicioConfig(
+      nomeExercicio: nomeExercicio,
+      notaFixa: notaFixa,
+      atualizarNota: true,
+    );
+
+    if (config == null) {
+      _exercicioConfigsCache.remove(chave);
+    } else {
+      _exercicioConfigsCache[chave] = config;
+    }
+    notifyListeners();
+  }
+
+  Future<void> atualizarTempoDescansoExercicioAtual(int tempoSelecionado) async {
+    final atual = _sessaoTreino.exercicioAtual;
+    if (atual == null || tempoSelecionado <= 0) return;
+
+    final chave = ExercicioConfig.normalizarNome(atual.nome);
+    final config = await _repository.salvarExercicioConfig(
+      nomeExercicio: atual.nome,
+      descansoPadraoSegundos: tempoSelecionado,
+      atualizarDescanso: true,
+    );
+    if (config != null) {
+      _exercicioConfigsCache[chave] = config;
+    }
+
+    _acumularDescansoAtual();
+    _tempoDescansoPadrao = tempoSelecionado;
+    _atualizarTempoAtual(tempoSelecionado);
+    _isTimerRodando = false;
+    _timer?.cancel();
+    _timerEndTime = null;
+    unawaited(_notificationService.cancelarNotificacao());
+    notifyListeners();
+  }
+
+  Future<void> limparTempoDescansoExercicioAtual() async {
+    final atual = _sessaoTreino.exercicioAtual;
+    if (atual == null) return;
+
+    final chave = ExercicioConfig.normalizarNome(atual.nome);
+    final config = await _repository.salvarExercicioConfig(
+      nomeExercicio: atual.nome,
+      descansoPadraoSegundos: null,
+      atualizarDescanso: true,
+    );
+    if (config == null) {
+      _exercicioConfigsCache.remove(chave);
+    } else {
+      _exercicioConfigsCache[chave] = config;
+    }
+
+    _acumularDescansoAtual();
+    _tempoDescansoPadrao = _tempoDescansoGlobal;
+    _atualizarTempoAtual(_tempoDescansoGlobal);
+    _isTimerRodando = false;
+    _timer?.cancel();
+    _timerEndTime = null;
+    unawaited(_notificationService.cancelarNotificacao());
     notifyListeners();
   }
 
@@ -358,6 +579,19 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       );
       if (pr != null) {
         _recordesBaseCache[chave] = pr;
+      }
+
+      final config = await _repository.buscarExercicioConfig(nomeExercicio);
+      if (config != null) {
+        _exercicioConfigsCache[chave] = config;
+      } else {
+        _exercicioConfigsCache.remove(chave);
+      }
+
+      final atual = _sessaoTreino.exercicioAtual;
+      if (atual != null &&
+          ExercicioConfig.normalizarNome(atual.nome) == chave) {
+        _aplicarDescansoDoExercicioAtual();
       }
 
       notifyListeners();
@@ -410,6 +644,8 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       tipoMetrica: metricaResolvida,
       seriesDetalhes: List.generate(qte, (_) => Serie()),
     );
+    _aplicarDescansoDoExercicioAtual();
+    _agendarSalvarRascunho();
     unawaited(carregarSeriesAnteriores(nome));
     notifyListeners();
   }
@@ -432,6 +668,8 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       tipoMetrica: metricaResolvida,
       seriesDetalhes: List.generate(qteSeries, (_) => Serie()),
     );
+    _aplicarDescansoDoExercicioAtual();
+    _agendarSalvarRascunho();
     unawaited(carregarSeriesAnteriores(novoNome));
     notifyListeners();
   }
@@ -560,6 +798,8 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     if (_exerciciosFichaPendentes.isNotEmpty) {
       iniciarProximoExercicioFicha();
     } else {
+      _aplicarDescansoDoExercicioAtual();
+      _agendarSalvarRascunho();
       notifyListeners();
     }
     return null;
@@ -650,6 +890,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     bool descartarAtual = false,
     int? duracaoSegundosPersonalizada,
     int? descansoTotalSegundosPersonalizado,
+    String? notaSessao,
   }) async {
     final exercicioAtual = _sessaoTreino.exercicioAtual;
 
@@ -680,10 +921,12 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     final duracaoFinal = duracaoSegundosPersonalizada ?? duracaoTreinoSegundos;
     final descansoFinal = descansoTotalSegundosPersonalizado ?? descansoTotalSegundos;
 
+    final notaFinal = (notaSessao ?? _notaSessao)?.trim();
     final sessaoParaSalvar = SessaoTreino(
       data: _dataSessao,
       horaRegistrada: true,
       nomeTreino: _nomeTreino,
+      nota: (notaFinal != null && notaFinal.isNotEmpty) ? notaFinal : null,
       duracaoSegundos: duracaoFinal,
       descansoTotalSegundos: descansoFinal,
       exerciciosConcluidosHoje: _sessaoTreino.exerciciosConcluidosHoje
@@ -702,6 +945,8 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     _sessaoTreino.exerciciosConcluidosHoje.clear();
     _sessaoTreino.exercicioAtual = null;
     _nomeTreino = null;
+    _notaSessao = null;
+    _rascunhoRestaurado = false;
     _recordesBatidosHoje.clear();
     _recordesBaseCache.clear();
     _exerciciosFichaPendentes.clear();
@@ -716,10 +961,12 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     _treinoPausado = false;
     unawaited(_notificationService.cancelarNotificacao());
     duracaoTreinoNotifier.value = 0;
-    _atualizarTempoAtual(_tempoDescansoPadrao);
+    _tempoDescansoPadrao = _tempoDescansoGlobal;
+    _atualizarTempoAtual(_tempoDescansoGlobal);
     _isTimerRodando = false;
     _dataSessao = DateTime.now();
     _horaSessaoEditadaManualmente = false;
+    await _rascunhoService.limparRascunho();
     notifyListeners();
 
     return sessaoParaSalvar;
@@ -730,6 +977,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     if (atual == null) return;
 
     atual.seriesDetalhes.add(Serie());
+    _agendarSalvarRascunho();
     notifyListeners();
   }
 
@@ -742,6 +990,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
         index < atual.seriesDetalhes.length) {
       atual.seriesDetalhes.removeAt(index);
       _reavaliarRecordesExercicio(atual.nome, atual.grupo, atual.seriesDetalhes);
+      _agendarSalvarRascunho();
       notifyListeners();
     }
   }
@@ -757,6 +1006,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     if (atual.seriesDetalhes[index].concluida) {
       _reavaliarRecordesExercicio(atual.nome, atual.grupo, atual.seriesDetalhes);
     }
+    _agendarSalvarRascunho();
   }
 
   void atualizarRepsSerie(int index, String valor) {
@@ -775,6 +1025,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
         tipoMetrica: atual.tipoMetrica,
       );
     }
+    _agendarSalvarRascunho();
   }
 
   void atualizarDuracaoSerie(int index, String valor) {
@@ -793,6 +1044,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
         tipoMetrica: atual.tipoMetrica,
       );
     }
+    _agendarSalvarRascunho();
   }
 
   void atualizarDuracaoSerieSegundos(int index, int? segundos) {
@@ -811,6 +1063,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
         tipoMetrica: atual.tipoMetrica,
       );
     }
+    _agendarSalvarRascunho();
     notifyListeners();
   }
 
@@ -932,6 +1185,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       atual.seriesDetalhes,
       tipoMetrica: metrica,
     );
+    _agendarSalvarRascunho();
 
     if (agoraConcluida) {
       iniciarTimer();
@@ -1203,6 +1457,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
     if (tempoSelecionado <= 0) return;
 
     _acumularDescansoAtual();
+    _tempoDescansoGlobal = tempoSelecionado;
     _tempoDescansoPadrao = tempoSelecionado;
     _atualizarTempoAtual(tempoSelecionado);
     _isTimerRodando = false;
@@ -1216,7 +1471,7 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _salvarTempoDescansoPadrao() async {
     await _preferencesService.salvarInt(
       PreferencesService.keyTempoDescanso,
-      _tempoDescansoPadrao,
+      _tempoDescansoGlobal,
     );
   }
 
@@ -1225,13 +1480,17 @@ class TreinoController extends ChangeNotifier with WidgetsBindingObserver {
       PreferencesService.keyTempoDescanso,
     );
     if (tempoSalvo != null && tempoSalvo > 0) {
-      _tempoDescansoPadrao = tempoSalvo;
-      if (!_isTimerRodando) {
-        _atualizarTempoAtual(tempoSalvo);
+      _tempoDescansoGlobal = tempoSalvo;
+      if (!exercicioAtualTemDescansoPersonalizado) {
+        _tempoDescansoPadrao = tempoSalvo;
+        if (!_isTimerRodando) {
+          _atualizarTempoAtual(tempoSalvo);
+        }
       }
     }
     await ExercicioCustomMidiaService.instance.inicializar();
     await carregarExerciciosCustomizados();
+    await restaurarRascunhoSeExistir();
     notifyListeners();
   }
 
