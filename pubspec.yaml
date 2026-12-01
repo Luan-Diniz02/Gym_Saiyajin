@@ -1,7 +1,7 @@
 name: gym_saiyajin
 description: "Aplicativo mobile offline-first para rastreamento de treinos de musculacao com tematica Saiyajin."
 publish_to: 'none'
-version: 2.3.0+6
+version: 2.4.0+7
 
 environment:
   sdk: ^3.11.4

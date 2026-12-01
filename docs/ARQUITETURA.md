@@ -31,7 +31,9 @@ graph TD
     end
 
     subgraph InfrastructureLayer ["Serviços de Infraestrutura"]
-        Backup[BackupService]
+        Backup[BackupService JSON v5]
+        Csv[CsvExportService & CsvImportService]
+        Draft[TreinoRascunhoService]
         Share[CardShareService]
         Notify[NotificationService]
         CustomMidia[ExercicioCustomMidiaService]
@@ -42,9 +44,9 @@ graph TD
     TC & HC & PC --> Repo
     TC & HC & PC --> Prefs
     Repo --> DB
-    HC --> Backup
+    HC --> Backup & Csv
+    TC --> Draft & Notify
     Screens --> Share
-    TC --> Notify
 ```
 
 ### Detalhamento das Camadas:
@@ -59,7 +61,7 @@ graph TD
 
 ---
 
-## 💾 2. Banco de Dados SQLite (Schema v4 & Migrações)
+## 💾 2. Banco de Dados SQLite (Schema v7 & Migrações Cumulativas)
 
 O banco de dados relacional é gerenciado pela classe [`DatabaseHelper`](https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/lib/database/db_helper.dart), armazenado no arquivo `gym_saiyajin.db`.
 
@@ -75,7 +77,9 @@ erDiagram
     SESSOES {
         int id PK
         string data
+        int hora_registrada
         string nome_treino
+        string nota
         int duracao_segundos
         int descanso_total_segundos
     }
@@ -85,6 +89,8 @@ erDiagram
         int sessao_id FK
         string nome
         string grupo
+        string tipo_metrica
+        string superset_grupo
     }
 
     SERIES {
@@ -92,6 +98,7 @@ erDiagram
         int exercicio_id FK
         real peso
         int reps
+        int duracao_segundos
         int concluida
         string tipo
         int rir
@@ -110,10 +117,30 @@ erDiagram
         string grupo
         int ordem
         int series_padrao
+        string tipo_metrica
+        string superset_grupo
+    }
+
+    EXERCICIO_CONFIGS {
+        string nome_normalizado PK
+        string nota_fixa
+        int descanso_padrao_segundos
+        string atualizado_em
+    }
+
+    MEDIDAS_CORPORAIS {
+        int id PK
+        string data
+        real peso_kg
+        real gordura_pct
+        real braco_cm
+        real cintura_cm
+        real coxa_cm
+        real peito_cm
     }
 ```
 
-### Histórico de Migrações (`onUpgrade`):
+### Histórico de Migrações (`onUpgrade` — Cumulativas e Idempotentes):
 - **Versão 1 $\to$ 2**:
   - Adição das colunas de telemetria temporal `duracao_segundos INTEGER DEFAULT 0` e `descanso_total_segundos INTEGER DEFAULT 0` na tabela `sessoes`.
 - **Versão 2 $\to$ 3**:
@@ -121,6 +148,13 @@ erDiagram
   - Criação de índices de busca rápida (`idx_exercicios_sessao_id`, `idx_series_exercicio_id`, `idx_ficha_exercicios_ficha_id`).
 - **Versão 3 $\to$ 4**:
   - Adição idempotente das colunas biomecânicas `tipo TEXT NOT NULL DEFAULT 'normal'` (`normal`, `warmup`, `dropset`, `falha`) e `rir INTEGER` (*Reps in Reserve*) na tabela `series`.
+- **Versão 4 $\to$ 5**:
+  - Adição de `hora_registrada INTEGER NOT NULL DEFAULT 0` em `sessoes`, `tipo_metrica TEXT NOT NULL DEFAULT 'peso_reps'` em `exercicios` e `ficha_exercicios`, e `duracao_segundos INTEGER` em `series`.
+- **Versão 5 $\to$ 6**:
+  - Adição de `nota TEXT` em `sessoes` e criação da tabela `exercicio_configs` (notas fixas e tempo de descanso personalizado por exercício).
+- **Versão 6 $\to$ 7**:
+  - Adição de `superset_grupo TEXT` em `exercicios` e `ficha_exercicios` e criação da tabela `medidas_corporais` (linha do tempo da Cápsula Hoi-Poi 2.0).
+  - Atualizações diretas de `v2.3.0` (SQLite `v4`) para `v2.4.0` (SQLite `v7`) executam todos os blocos em sequência com checagem `PRAGMA table_info(...)` e auto-reclassificação do grupo legado `PERNAS` nos 5 grupos canônicos de membros inferiores.
 
 ---
 
@@ -137,12 +171,16 @@ O monitoramento do tempo de treino e o cronômetro regressivo de descanso entre 
 
 ---
 
-## 🧪 4. Suíte de Testes Automatizados (137 Testes)
+## 🧪 4. Suíte de Testes Automatizados (163 Testes)
 
 O repositório possui cobertura ampla de testes unitários, de widgets e de persistência na pasta `test/`, executáveis via `flutter test`:
 
 | Arquivo de Teste | Área de Cobertura | Casos Chave |
 | :--- | :--- | :--- |
+| [`test/fase1_horario_duracao_test.dart`](https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/fase1_horario_duracao_test.dart) | Horário da Sessão & Exercícios por Duração | Intervalo `HH:mm – HH:mm`, `TipoMetricaExercicio`, mini-cronômetro na `SerieRowWidget`, PRs de duração e migração `v4 → v7`. |
+| [`test/fase2_ergonomia_resiliencia_test.dart`](https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/fase2_ergonomia_resiliencia_test.dart) | Notas, Descanso por Exercício, Edição & Crash Recovery | `exercicio_configs`, nota da sessão, edição transacional completa de séries salvas e restauração automática de rascunho. |
+| [`test/fase3_superset_medidas_tendencia_test.dart`](https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/fase3_superset_medidas_tendencia_test.dart) | Superséries, Cápsula 2.0, Comparativo & Tendência | Salto direto `v4 → v7`, agrupamento/alternância de superséries + rascunho, medidas corporais, força relativa (`× BW`), delta entre sessões e tendência de 8 semanas. |
+| [`test/fase4_csv_interoperabilidade_test.dart`](https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/fase4_csv_interoperabilidade_test.dart) | Exportação CSV & Importação Hevy / Strong | UTF-8 BOM, escape RFC 4180, round-trip, mapeamento EN/PT-BR do Hevy e Strong, conversão `lbs → kg` e `RPE → RIR`, modal de pré-visualização. |
 | [`test/catalogo_exercicios_test.dart`](https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/catalogo_exercicios_test.dart) | Catálogo Offline (106 Exercícios) & Mídias | Integridade dos 106 exercícios, existência de miniaturas `.jpg` e `.gif` locais, normalização de busca por sinônimos brasileiros e execução sob demanda. |
 | [`test/scouter_anatomico_test.dart`](https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/scouter_anatomico_test.dart) | Mapa de Calor Muscular & PRs por Série | Telemetria de volume em 7/30 dias, `ScouterAnatomicoWidget` (`MuscleMapper`), detecção de série ápice de PR no Histórico, transição recolhido/expandido do badge PR e rótulos descritivos de séries. |
 | [`test/kinto_un_icon_test.dart`](https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/kinto_un_icon_test.dart) | Nuvem Voadora (`KintoUnIcon`) & Tipos de Série / RIR | Renderização vetorial do `KintoUnIcon`, ciclo de tipos (`normal`, `warmup`, `dropset`, `falha`), blindagem de 1RM para aquecimentos e migração SQLite v3 $\to$ v4. |
