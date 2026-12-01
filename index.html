@@ -847,11 +847,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/releases/tag/v2.3.0"><img src="https://img.shields.io/badge/Release-v2.3.0-FF8C00?logo=github&logoColor=white" alt="Release v2.3.0" /></a>
+  <a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/releases/tag/v2.4.0"><img src="https://img.shields.io/badge/Release-v2.4.0-FF8C00?logo=github&logoColor=white" alt="Release v2.4.0" /></a>
   <img src="https://img.shields.io/badge/Flutter-%3E%3D3.22.0-02569B?logo=flutter&logoColor=white" alt="Flutter" />
   <img src="https://img.shields.io/badge/Dart-%3E%3D3.11.4-0175C2?logo=dart&logoColor=white" alt="Dart" />
-  <img src="https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white" alt="SQLite" />
-  <img src="https://img.shields.io/badge/Tests-137%20Passing-brightgreen?logo=checkmarx&logoColor=white" alt="Tests" />
+  <img src="https://img.shields.io/badge/Database-SQLite%20v7-003B57?logo=sqlite&logoColor=white" alt="SQLite v7" />
+  <img src="https://img.shields.io/badge/Tests-163%20Passing-brightgreen?logo=checkmarx&logoColor=white" alt="Tests" />
   <img src="https://img.shields.io/badge/License-Portfolio%20%2F%20Non--Commercial-FF8C00" alt="License: Portfolio / Non-Commercial" />
 </p>
 
@@ -899,14 +899,14 @@
 <h2 id="download-instalacao-apk-android">Download &amp; Instalação (APK Android)</h2>
 <p>A versão estável do aplicativo está pronta para instalação imediata no seu celular Android:</p>
 <p align="center">
-  <a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/releases/download/v2.3.0/Gym.Saiyajin.v2.3.0.-.Offline.Edition.apk">
-    <img src="https://img.shields.io/badge/Download_APK-Gym_Saiyajin_v2.3.0-FF8C00?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
+  <a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/releases/download/v2.4.0/Gym.Saiyajin.v2.4.0.-.Offline.Edition.apk">
+    <img src="https://img.shields.io/badge/Download_APK-Gym_Saiyajin_v2.4.0-FF8C00?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
   </a>
 </p>
 
 <h3 id="instrucoes-para-instalacao-no-smartphone">Instruções para Instalação no Smartphone:</h3>
 <ol>
-<li><strong>Baixar o APK</strong>: Faça o download do arquivo <strong><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/releases/download/v2.3.0/Gym.Saiyajin.v2.3.0.-.Offline.Edition.apk"><code>Gym.Saiyajin.v2.3.0.-.Offline.Edition.apk</code></a></strong> diretamente no seu dispositivo Android.</li>
+<li><strong>Baixar o APK</strong>: Faça o download do arquivo <strong><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/releases/download/v2.4.0/Gym.Saiyajin.v2.4.0.-.Offline.Edition.apk"><code>Gym.Saiyajin.v2.4.0.-.Offline.Edition.apk</code></a></strong> diretamente no seu dispositivo Android.</li>
 <li><strong>Autorizar Fontes Desconhecidas</strong>: Ao abrir o arquivo baixado, caso o Android solicite, autorize a instalação a partir do navegador ou gerenciador de arquivos.</li>
 <li><strong>Instalar e Treinar</strong>: Toque em <strong>Instalar</strong> e inicie o uso. O aplicativo opera <strong>100% offline-first</strong>, sem necessidade de cadastro, criação de conta ou acesso à internet.</li>
 </ol>
@@ -923,7 +923,7 @@
 </blockquote>
 <p>Para manter o repositório organizado e detalhar com profundidade cada engenharia do projeto, a documentação está dividida nos seguintes guias modulares:</p>
 <ul>
-<li>🏛️ <strong><a href="ARQUITETURA.html">Arquitetura &amp; Engenharia de Software</a></strong>: Detalhamento das camadas do app (Controllers, Repositories, Services, Models), schema do banco de dados SQLite (v4) com integridade referencial, estratégias de migração de banco, tratamento de ciclo de vida do SO e matriz da suíte de testes (137 testes automatizados).</li>
+<li>🏛️ <strong><a href="ARQUITETURA.html">Arquitetura &amp; Engenharia de Software</a></strong>: Detalhamento das camadas do app (Controllers, Repositories, Services, Models), schema do banco de dados SQLite (v7) com integridade referencial, estratégias de migração cumulativa (<code>v1 → v7</code>), recuperação de rascunho (<em>Crash Recovery</em>), interoperabilidade CSV/JSON e matriz da suíte de testes (163 testes automatizados).</li>
 <li>🎨 <strong><a href="UI_UX.html">Design System, Ergonomia &amp; UI/UX</a></strong>: Princípios de usabilidade sob fadiga física, manifesto de identidade anti-caricatura (seriedade esportiva e fisiologia em primeiro lugar), design tokens, anatomia simétrica das séries, Calculadora de Anilhas bilateral (<code>BarraAnilhasPainter</code>), proteção contra inversão de <code>Peso ↔ Reps</code>, padronização global de modais e alto contraste, arte vetorial nativa no Canvas (<code>DragonBallIcon</code>, <code>ScouterIcon</code>, <code>DragonRadarIcon</code>, <code>CapsuleIcon</code>, <code>PlanetaKaiohIcon</code>, <code>KiAuraIcon</code>, <code>KintoUnIcon</code>, <code>EscotilhaCamaraPainter</code>), Mapa de Calor Muscular (<code>ScouterAnatomicoWidget</code>) e ergonomia do Histórico, Calendário e Cronômetro.</li>
 <li>⚡ <strong><a href="SISTEMA_SAIYAJIN.html">Sistema Saiyajin &amp; Progressão de Poder (Ki)</a></strong>: Matemática da fórmula híbrida do Ki (Força Base, Vigor Saiyajin e Limites Superados), patamares de poder canônicos, design do Super Saiyajin 2, componentes vetoriais nativos, fórmula de Epley refinada para estimativa de 1RM, a jornada de 1.000.000 km no Caminho da Serpente, a Câmara de Regeneração Médica e a telemetria fisiológica do Mapa de Calor Muscular.</li>
 <li>📸 <strong><a href="COMPARTILHAMENTO_SOCIAL.html">Compartilhamento Social Personalizável</a></strong>: Guia completo do gerador de cartões sociais, proporções Stories (9:16) e Feed (1:1), os 3 presets de overlay (Slim Clássico, Scouter HUD e Rodapé Minimalista), personalização de cores/legenda e pipeline de captura em alta resolução (3x DPI).</li>
@@ -971,7 +971,13 @@
 <li>Duração total da sessão com controle de pausa e retomada.</li>
 <li>Registro contínuo do tempo total de descanso acumulado.</li>
 <li>Resiliência contra tela bloqueada com recálculo por timestamp e alerta sonoro/háptico nativo ao zerar o tempo.</li>
-<li><strong>Encerramento Protegido &amp; Celebração de Conquistas</strong>: Confirmação segura, cálculo imediato do Ki ganho na sessão com bônus de <span class="arithmatex">\(+150\)</span> Ki por PR conquistado e disparo do modal de compartilhamento.</li>
+<li><strong>Encerramento Protegido &amp; Celebração de Conquistas</strong>: Confirmação segura com <strong>nota opcional da sessão</strong>, cálculo imediato do Ki ganho na sessão com bônus de <span class="arithmatex">\(+150\)</span> Ki por PR conquistado e disparo do modal de compartilhamento.</li>
+<li><strong>Horário da Sessão, Exercícios por Duração &amp; Superséries (<code>v2.4.0</code>)</strong>:</li>
+<li><strong>Registro de Horário (<code>SaiyajinTimePicker</code>)</strong>: Salva hora de início e exibe o intervalo completo (<code>HH:mm – HH:mm</code>) no Histórico e Calendário.</li>
+<li><strong>Exercícios por Duração, Peso Corporal &amp; Assistidos (<code>TipoMetricaExercicio</code>)</strong>: Suporte nativo a isometrias como <em>Prancha</em> e <em>Prancha Lateral</em> com mini-cronômetro embutido na linha da série, além de exercícios de peso corporal (<code>0 kg</code> ou <code>+ carga</code>) e assistidos.</li>
+<li><strong>Notas Fixas &amp; Descanso Personalizado por Exercício</strong>: Salve lembretes permanentes por exercício (ajuste de banco, pegada, strap) e tempo de descanso exclusivo com retorno automático ao padrão global nos demais exercícios.</li>
+<li><strong>Superséries (Bi-sets / Tri-sets)</strong>: Agrupe exercícios em tempo real com alternância em 1 toque, contador de séries por parceiro, destaque visual ciano (<code>#00E5FF</code>) e agrupamento no Histórico.</li>
+<li><strong>Resiliência contra Fechamento Inesperado (<em>Crash / Kill Recovery</em>)</strong>: Rascunho automático (<code>TreinoRascunhoService</code>) que restaura a sessão ativa caso o SO encerre o app, descartando o rascunho quando o usuário opta intencionalmente por sair.</li>
 </ul>
 <h3 id="historico-de-sessoes-caminho-da-serpente">Histórico de Sessões &amp; Caminho da Serpente</h3>
 <p align="center">
@@ -989,8 +995,12 @@
 <li><strong>Rótulos Descritivos de Séries (Estilo Hevy)</strong>: Identificação clara por tipo de série tanto no Histórico quanto nos Exercícios Concluídos: <code>(☁️) Aquecimento</code>, <code>(1) Série 1</code>, <code>(D) Drop-set</code> e <code>(F) Falha</code>.</li>
 <li>Linha de métricas esportivas em caixa alta: <code>EXERCÍCIOS • SÉRIES • VOLUME • DURAÇÃO • DESCANSO</code>.</li>
 <li><strong>Menu de Ações Unificado (<code>⋮</code>)</strong>: Botão discreto substituindo múltiplos controles dispersos, permitindo <em>Compartilhar card</em>, <em>Editar treino</em> e <em>Excluir treino</em>.</li>
-<li><strong>Edição Completa de Sessão Salva</strong>: Ajuste de data da sessão, alteração de nome/divisão e steppers ergonômicos de 5 em 5 minutos para duração total e tempo de descanso (com validação fisiológica que impede o descanso de ultrapassar a duração total do treino).</li>
-<li><strong>Backup &amp; Restauração Completa v2 (JSON)</strong>: Exportação e importação de todo o banco SQLite (sessões e fichas permanentes), meta semanal e composição corporal (peso, altura e percentual de gordura) com opções de <strong>Mesclar Dados</strong> ou <strong>Substituir Tudo</strong> e retrocompatibilidade com a v1.</li>
+<li><strong>Comparativo de Sessão ("Melhor que o Último") (<code>v2.4.0</code>)</strong>: Exibe badge de variação de volume (<code>↗ +kg</code> / <code>↘ -kg</code>) comparando cada treino com a sessão anterior da mesma divisão.</li>
+<li><strong>Edição Completa de Sessão &amp; Séries Salvas (<code>v2.4.0</code>)</strong>: Ajuste data, horário, divisão, nota da sessão, tempos (steppers de 5 min) e edite diretamente cargas, repetições, durações e tipos de série de treinos já finalizados (<code>ModalEditarSeriesSessaoDialog</code>) com atualização transacional e recálculo automático de PRs e Ki.</li>
+<li><strong>Backup JSON v5 &amp; Interoperabilidade CSV (<code>Hevy</code> / <code>Strong</code> / <code>Excel</code>) (<code>v2.4.0</code>)</strong>:</li>
+<li><strong>Backup JSON v5</strong>: Exportação e importação completa (sessões, fichas, configurações por exercício, histórico de medidas corporais e perfil), retrocompatível com backups <code>v1–v4</code>.</li>
+<li><strong>Exportação CSV (Excel)</strong>: Arquivo RFC 4180 com UTF-8 BOM para análise em planilhas.</li>
+<li><strong>Importação CSV (Hevy / Strong / Gym Saiyajin)</strong>: Detecção automática de layout, mapeamento EN/PT-BR para o catálogo padrão, conversão de <code>lbs → kg</code> e <code>RPE → RIR</code>, e modal de pré-visualização para ajustar grupos ou vincular exercícios personalizados antes de importar.</li>
 <li><strong>Exclusão Segura</strong>: Confirmação modal com exclusão em cascata transacional (<code>ON DELETE CASCADE</code>) no SQLite.</li>
 </ul>
 <h3 id="dashboard-de-progresso-metricas">Dashboard de Progresso &amp; Métricas</h3>
@@ -1007,11 +1017,12 @@
 <li>Marcado com o ícone oficial da Esfera do Dragão (<code>DragonBallIcon</code>), cujas estrelas refletem dinamicamente os recordes conquistados (1 a 7 estrelas).</li>
 <li>Lista detalhada de maiores cargas e 1RMs estimados com miniatura anatômica por exercício, busca instantânea e filtros musculares padronizados.</li>
 <li><strong>Mapa de Calor Muscular Frontal &amp; Dorsal (<code>muscle_mapper</code>)</strong>:</li>
-<li>Telemetria biológica anatômica em SVG (<code>ScouterAnatomicoWidget</code> &amp; <code>MuscleMapper</code>) que mapeia o volume de séries válidas (excluindo aquecimentos) nos 7 grupos musculares canônicos em janelas de <strong>7 DIAS</strong> ou <strong>30 DIAS</strong>.</li>
+<li>Telemetria biológica anatômica em SVG (<code>ScouterAnatomicoWidget</code> &amp; <code>MuscleMapper</code>) que mapeia o volume de séries válidas (excluindo aquecimentos) nos <strong>11 grupos musculares canônicos</strong> (<code>PEITO</code>, <code>COSTAS</code>, <code>QUADRÍCEPS</code>, <code>POSTERIOR</code>, <code>GLÚTEOS</code>, <code>PANTURRILHAS</code>, <code>ADUTORES</code>, <code>OMBROS</code>, <code>BÍCEPS</code>, <code>TRÍCEPS</code>, <code>ABDÔMEN</code>) em janelas de <strong>7 DIAS</strong> ou <strong>30 DIAS</strong>.</li>
 <li>Renderização em dupla camada (<code>DarkThemeAnatomyProvider</code> + <code>_OverlayLinhasAnatomicas</code>) que preserva a nitidez das divisões anatômicas internas em branco/prata translúcido mesmo sobre grupos musculares iluminados.</li>
 <li>Colorização dinâmica em 4 estágios fisiológicos (<em>Sem Estímulo</em>, <em>Ativado</em> em ciano bioelétrico, <em>Zona Ideal</em> em ouro Super Saiyajin e <em>Sobrecarga</em> em rubro Kaioken), inspeção interativa por toque direto nos feixes musculares e alerta de pontos fracos (<em>lagging muscles</em>).</li>
-<li><strong>Gráfico de Evolução de Cargas (<code>fl_chart</code>)</strong>: Curva analítica de sobrecarga progressiva com miniatura do exercício selecionado, filtro rápido de período (<code>ÚLTIMOS 10</code>, <code>3 MESES</code>, <code>TUDO</code>), espaçamento inteligente de datas no eixo X (máximo de 5 rótulos sem sobreposição) e tooltip interativo (<code>carga × reps</code> + data completa).</li>
-<li><strong>Cálculo de IMC &amp; Metas Corporais</strong>: Marcado com o ícone vetorial da Cápsula Hoi-Poi da Capsule Corp (<code>CapsuleIcon</code>), cálculo padrão OMS em 6 faixas e atalhos de atualização rápida.</li>
+<li><strong>Gráfico de Evolução de Cargas (<code>fl_chart</code>)</strong>: Curva analítica de sobrecarga progressiva com miniatura do exercício selecionado, filtro rápido de período (<code>ÚLTIMOS 10</code>, <code>3 MESES</code>, <code>TUDO</code>), espaçamento inteligente de datas no eixo X (máximo de 5 rótulos sem sobreposição) e tooltip interativo (<code>carga × reps</code> ou duração + data completa).</li>
+<li><strong>Tendência Semanal (8 Semanas) (<code>v2.4.0</code>)</strong>: Gráfico de barras (<code>TendenciaSemanalWidget</code>) comparando as últimas 8 semanas em <strong>Séries Válidas</strong> ou <strong>Volume Total</strong>, filtrável pelos 11 grupos musculares canônicos.</li>
+<li><strong>Evolução Corporal (Cápsula Hoi-Poi 2.0) &amp; Força Relativa (<code>v2.4.0</code>)</strong>: Linha do tempo de peso corporal (<code>fl_chart</code>), registro opcional de circunferências (<code>Braço</code>, <code>Cintura</code>, <code>Coxa</code>, <code>Peito</code>), cálculo de IMC/BF e ranking <strong>Top 3 Força Relativa (<code>1RM / peso corporal</code>, ex.: <code>1.81× BW</code>)</strong>.</li>
 </ul>
 <h3 id="compartilhamento-social-de-alta-performance">Compartilhamento Social de Alta Performance</h3>
 <p align="center">
@@ -1043,7 +1054,7 @@
 <li><strong>flutter_local_notifications &amp; timezone</strong> (Notificações locais agendadas e resiliência de alarmes)</li>
 <li><strong>flutter_ringtone_player</strong> (Alerta sonoro nativo de alarme para encerramento de descansos)</li>
 <li><strong>vibration</strong> (Feedback háptico de hardware)</li>
-<li><strong>flutter_test &amp; sqflite_common_ffi</strong> (Suíte robusta de 137 testes unitários, de widgets e de persistência SQLite em memória)</li>
+<li><strong>flutter_test &amp; sqflite_common_ffi</strong> (Suíte robusta de 163 testes unitários, de widgets e de persistência SQLite em memória)</li>
 </ul>
 <hr />
 <h2 id="estrutura-de-arquivos">Estrutura de Arquivos</h2>
@@ -1052,7 +1063,7 @@
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>│   └── workflows/
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│       └── deploy-docs.yml             # Pipeline de CI/CD para deploy no GitHub Pages
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── docs/                               # Documentação técnica especializada
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>│   ├── ARQUITETURA.md                  # Camadas, SQLite (v4), migrações e testes
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>│   ├── ARQUITETURA.md                  # Camadas, SQLite (v7), migrações e testes
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│   ├── UI_UX.md                        # Design System, ergonomia, CustomPainters e Heatmap
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>│   ├── SISTEMA_SAIYAJIN.md             # Matemática do Ki, patamares, 1RM e telemetria
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>│   ├── COMPARTILHAMENTO_SOCIAL.md      # Presets, proporções 9:16/1:1 e exportação
@@ -1071,7 +1082,7 @@
 </span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>│   │   ├── historico_controller.dart
 </span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>│   │   ├── progresso_controller.dart
 </span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>│   │   └── treino_controller.dart
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>│   ├── database/                       # Helper do SQLite, PRAGMAs e migrações (v1 -&gt; v4)
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>│   ├── database/                       # Helper do SQLite, PRAGMAs e migrações (v1 -&gt; v7)
 </span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>│   │   └── db_helper.dart
 </span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>│   ├── models/                         # Entidades de domínio imutáveis com serialização
 </span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>│   │   ├── catalogo_exercicios.dart    # Catálogo offline de 106 exercícios, músculos, assets e sinônimos

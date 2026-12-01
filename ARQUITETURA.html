@@ -490,10 +490,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-banco-de-dados-sqlite-schema-v4-migracoes" class="md-nav__link">
+  <a href="#2-banco-de-dados-sqlite-schema-v7-migracoes-cumulativas" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Banco de Dados SQLite (Schema v4 &amp; Migrações)
+        2. Banco de Dados SQLite (Schema v7 &amp; Migrações Cumulativas)
       
     </span>
   </a>
@@ -512,10 +512,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-suite-de-testes-automatizados-137-testes" class="md-nav__link">
+  <a href="#4-suite-de-testes-automatizados-163-testes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Suíte de Testes Automatizados (137 Testes)
+        4. Suíte de Testes Automatizados (163 Testes)
       
     </span>
   </a>
@@ -701,10 +701,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-banco-de-dados-sqlite-schema-v4-migracoes" class="md-nav__link">
+  <a href="#2-banco-de-dados-sqlite-schema-v7-migracoes-cumulativas" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Banco de Dados SQLite (Schema v4 &amp; Migrações)
+        2. Banco de Dados SQLite (Schema v7 &amp; Migrações Cumulativas)
       
     </span>
   </a>
@@ -723,10 +723,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-suite-de-testes-automatizados-137-testes" class="md-nav__link">
+  <a href="#4-suite-de-testes-automatizados-163-testes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Suíte de Testes Automatizados (137 Testes)
+        4. Suíte de Testes Automatizados (163 Testes)
       
     </span>
   </a>
@@ -782,7 +782,9 @@
     end
 
     subgraph InfrastructureLayer ["Serviços de Infraestrutura"]
-        Backup[BackupService]
+        Backup[BackupService JSON v5]
+        Csv[CsvExportService &amp; CsvImportService]
+        Draft[TreinoRascunhoService]
         Share[CardShareService]
         Notify[NotificationService]
         CustomMidia[ExercicioCustomMidiaService]
@@ -793,9 +795,9 @@
     TC &amp; HC &amp; PC --&gt; Repo
     TC &amp; HC &amp; PC --&gt; Prefs
     Repo --&gt; DB
-    HC --&gt; Backup
-    Screens --&gt; Share
-    TC --&gt; Notify</code></pre>
+    HC --&gt; Backup &amp; Csv
+    TC --&gt; Draft &amp; Notify
+    Screens --&gt; Share</code></pre>
 <h3 id="detalhamento-das-camadas">Detalhamento das Camadas:</h3>
 <ul>
 <li><strong><code>lib/screens/</code></strong>: Telas de alto nível (<code>TreinoScreen</code>, <code>HistoricoScreen</code>, <code>ProgressoScreen</code>), responsáveis pela montagem do Scaffold, BottomNavigationBar e injeção dos controllers.</li>
@@ -807,7 +809,7 @@
 <li><strong><code>lib/theme/</code></strong>: Design tokens e paleta centralizada em <code>AppColors</code>.</li>
 </ul>
 <hr />
-<h2 id="2-banco-de-dados-sqlite-schema-v4-migracoes">2. Banco de Dados SQLite (Schema v4 &amp; Migrações)</h2>
+<h2 id="2-banco-de-dados-sqlite-schema-v7-migracoes-cumulativas">2. Banco de Dados SQLite (Schema v7 &amp; Migrações Cumulativas)</h2>
 <p>O banco de dados relacional é gerenciado pela classe <a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/lib/database/db_helper.dart"><code>DatabaseHelper</code></a>, armazenado no arquivo <code>gym_saiyajin.db</code>.</p>
 <h3 id="configuracoes-de-integridade">Configurações de Integridade:</h3>
 <ul>
@@ -821,7 +823,9 @@
     SESSOES {
         int id PK
         string data
+        int hora_registrada
         string nome_treino
+        string nota
         int duracao_segundos
         int descanso_total_segundos
     }
@@ -831,6 +835,8 @@
         int sessao_id FK
         string nome
         string grupo
+        string tipo_metrica
+        string superset_grupo
     }
 
     SERIES {
@@ -838,6 +844,7 @@
         int exercicio_id FK
         real peso
         int reps
+        int duracao_segundos
         int concluida
         string tipo
         int rir
@@ -856,8 +863,28 @@
         string grupo
         int ordem
         int series_padrao
+        string tipo_metrica
+        string superset_grupo
+    }
+
+    EXERCICIO_CONFIGS {
+        string nome_normalizado PK
+        string nota_fixa
+        int descanso_padrao_segundos
+        string atualizado_em
+    }
+
+    MEDIDAS_CORPORAIS {
+        int id PK
+        string data
+        real peso_kg
+        real gordura_pct
+        real braco_cm
+        real cintura_cm
+        real coxa_cm
+        real peito_cm
     }</code></pre>
-<h3 id="historico-de-migracoes-onupgrade">Histórico de Migrações (<code>onUpgrade</code>):</h3>
+<h3 id="historico-de-migracoes-onupgrade-cumulativas-e-idempotentes">Histórico de Migrações (<code>onUpgrade</code> — Cumulativas e Idempotentes):</h3>
 <ul>
 <li><strong>Versão 1 <span class="arithmatex">\(\to\)</span> 2</strong>:</li>
 <li>Adição das colunas de telemetria temporal <code>duracao_segundos INTEGER DEFAULT 0</code> e <code>descanso_total_segundos INTEGER DEFAULT 0</code> na tabela <code>sessoes</code>.</li>
@@ -866,6 +893,13 @@
 <li>Criação de índices de busca rápida (<code>idx_exercicios_sessao_id</code>, <code>idx_series_exercicio_id</code>, <code>idx_ficha_exercicios_ficha_id</code>).</li>
 <li><strong>Versão 3 <span class="arithmatex">\(\to\)</span> 4</strong>:</li>
 <li>Adição idempotente das colunas biomecânicas <code>tipo TEXT NOT NULL DEFAULT 'normal'</code> (<code>normal</code>, <code>warmup</code>, <code>dropset</code>, <code>falha</code>) e <code>rir INTEGER</code> (<em>Reps in Reserve</em>) na tabela <code>series</code>.</li>
+<li><strong>Versão 4 <span class="arithmatex">\(\to\)</span> 5</strong>:</li>
+<li>Adição de <code>hora_registrada INTEGER NOT NULL DEFAULT 0</code> em <code>sessoes</code>, <code>tipo_metrica TEXT NOT NULL DEFAULT 'peso_reps'</code> em <code>exercicios</code> e <code>ficha_exercicios</code>, e <code>duracao_segundos INTEGER</code> em <code>series</code>.</li>
+<li><strong>Versão 5 <span class="arithmatex">\(\to\)</span> 6</strong>:</li>
+<li>Adição de <code>nota TEXT</code> em <code>sessoes</code> e criação da tabela <code>exercicio_configs</code> (notas fixas e tempo de descanso personalizado por exercício).</li>
+<li><strong>Versão 6 <span class="arithmatex">\(\to\)</span> 7</strong>:</li>
+<li>Adição de <code>superset_grupo TEXT</code> em <code>exercicios</code> e <code>ficha_exercicios</code> e criação da tabela <code>medidas_corporais</code> (linha do tempo da Cápsula Hoi-Poi 2.0).</li>
+<li>Atualizações diretas de <code>v2.3.0</code> (SQLite <code>v4</code>) para <code>v2.4.0</code> (SQLite <code>v7</code>) executam todos os blocos em sequência com checagem <code>PRAGMA table_info(...)</code> e auto-reclassificação do grupo legado <code>PERNAS</code> nos 5 grupos canônicos de membros inferiores.</li>
 </ul>
 <hr />
 <h2 id="3-resiliencia-de-ciclo-de-vida-e-segundo-plano">3. Resiliência de Ciclo de Vida e Segundo Plano</h2>
@@ -879,7 +913,7 @@
 <li>Ao iniciar um novo descanso ou reiniciar o cronômetro, o <code>NotificationService</code> cancela notificações anteriores agendadas antes de emitir um novo alerta, prevenindo toques ou vibrações duplicadas.</li>
 </ol>
 <hr />
-<h2 id="4-suite-de-testes-automatizados-137-testes">4. Suíte de Testes Automatizados (137 Testes)</h2>
+<h2 id="4-suite-de-testes-automatizados-163-testes">4. Suíte de Testes Automatizados (163 Testes)</h2>
 <p>O repositório possui cobertura ampla de testes unitários, de widgets e de persistência na pasta <code>test/</code>, executáveis via <code>flutter test</code>:</p>
 <table>
 <thead>
@@ -890,6 +924,26 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/fase1_horario_duracao_test.dart"><code>test/fase1_horario_duracao_test.dart</code></a></td>
+<td style="text-align: left;">Horário da Sessão &amp; Exercícios por Duração</td>
+<td style="text-align: left;">Intervalo <code>HH:mm – HH:mm</code>, <code>TipoMetricaExercicio</code>, mini-cronômetro na <code>SerieRowWidget</code>, PRs de duração e migração <code>v4 → v7</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/fase2_ergonomia_resiliencia_test.dart"><code>test/fase2_ergonomia_resiliencia_test.dart</code></a></td>
+<td style="text-align: left;">Notas, Descanso por Exercício, Edição &amp; Crash Recovery</td>
+<td style="text-align: left;"><code>exercicio_configs</code>, nota da sessão, edição transacional completa de séries salvas e restauração automática de rascunho.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/fase3_superset_medidas_tendencia_test.dart"><code>test/fase3_superset_medidas_tendencia_test.dart</code></a></td>
+<td style="text-align: left;">Superséries, Cápsula 2.0, Comparativo &amp; Tendência</td>
+<td style="text-align: left;">Salto direto <code>v4 → v7</code>, agrupamento/alternância de superséries + rascunho, medidas corporais, força relativa (<code>× BW</code>), delta entre sessões e tendência de 8 semanas.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/fase4_csv_interoperabilidade_test.dart"><code>test/fase4_csv_interoperabilidade_test.dart</code></a></td>
+<td style="text-align: left;">Exportação CSV &amp; Importação Hevy / Strong</td>
+<td style="text-align: left;">UTF-8 BOM, escape RFC 4180, round-trip, mapeamento EN/PT-BR do Hevy e Strong, conversão <code>lbs → kg</code> e <code>RPE → RIR</code>, modal de pré-visualização.</td>
+</tr>
 <tr>
 <td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/catalogo_exercicios_test.dart"><code>test/catalogo_exercicios_test.dart</code></a></td>
 <td style="text-align: left;">Catálogo Offline (106 Exercícios) &amp; Mídias</td>
