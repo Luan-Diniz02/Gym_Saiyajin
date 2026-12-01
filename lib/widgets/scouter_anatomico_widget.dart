@@ -141,16 +141,24 @@ class ScouterAnatomicoWidget extends StatelessWidget {
       case Muscle.outerQuadricep:
       case Muscle.rectusFemoris:
       case Muscle.innerQuadricep:
+        return 'QUADRÍCEPS';
+
       case Muscle.innerThigh:
       case Muscle.groin:
+        return 'ADUTORES';
+
       case Muscle.lateralHamstrings:
       case Muscle.medialHamstrings:
+        return 'POSTERIOR';
+
       case Muscle.gluteusMaximus:
       case Muscle.gluteusMedius:
+        return 'GLÚTEOS';
+
       case Muscle.gastrocnemius:
       case Muscle.soleus:
       case Muscle.tibialis:
-        return 'PERNAS';
+        return 'PANTURRILHAS';
 
       case Muscle.neck:
       case Muscle.hands:

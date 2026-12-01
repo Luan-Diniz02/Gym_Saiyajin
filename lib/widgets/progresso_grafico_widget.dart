@@ -406,7 +406,11 @@ class _ModalFiltroExercicioGraficoState extends State<_ModalFiltroExercicioGrafi
     'TODOS',
     'PEITO',
     'COSTAS',
-    'PERNAS',
+    'QUADRÍCEPS',
+    'POSTERIOR',
+    'GLÚTEOS',
+    'PANTURRILHAS',
+    'ADUTORES',
     'OMBROS',
     'BÍCEPS',
     'TRÍCEPS',
@@ -418,6 +422,7 @@ class _ModalFiltroExercicioGraficoState extends State<_ModalFiltroExercicioGrafi
         .trim()
         .toUpperCase()
         .replaceAll('Í', 'I')
+        .replaceAll('Ú', 'U')
         .replaceAll('Ô', 'O')
         .replaceAll('Ã', 'A')
         .replaceAll('É', 'E');

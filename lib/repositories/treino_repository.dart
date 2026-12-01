@@ -133,9 +133,14 @@ class TreinoRepository {
       for (final row in exerciciosRows) {
         final sessaoId = (row['sessao_id'] as num).toInt();
         final exId = (row['id'] as num).toInt();
+        final nomeEx = row['nome'] as String;
+        final grupoEx = CatalogoExercicios.resolverGrupoLegado(
+          nomeEx,
+          row['grupo'] as String,
+        );
         exerciciosMap.putIfAbsent(sessaoId, () => []).add(Exercicio(
-          nome: row['nome'] as String,
-          grupo: row['grupo'] as String,
+          nome: nomeEx,
+          grupo: grupoEx,
           tipoMetrica: TipoMetricaExercicio.fromCodigo(
             row['tipo_metrica'] as String?,
           ),
@@ -333,6 +338,10 @@ class TreinoRepository {
       for (final row in itensRows) {
         final fId = (row['ficha_id'] as num).toInt();
         final nomeItem = row['nome'] as String? ?? '';
+        final grupoItem = CatalogoExercicios.resolverGrupoLegado(
+          nomeItem,
+          row['grupo'] as String? ?? '',
+        );
         final tipoSalvo = TipoMetricaExercicio.fromCodigo(
           row['tipo_metrica'] as String?,
         );
@@ -344,7 +353,7 @@ class TreinoRepository {
             id: (row['id'] as num?)?.toInt(),
             fichaId: fId,
             nome: nomeItem,
-            grupo: row['grupo'] as String? ?? '',
+            grupo: grupoItem,
             ordem: (row['ordem'] as num?)?.toInt() ?? 0,
             seriesPadrao: (row['series_padrao'] as num?)?.toInt() ?? 3,
             tipoMetrica: tipoResolvido,
@@ -514,7 +523,10 @@ class TreinoRepository {
         final nome = (row['ex_nome'] as String? ?? '').trim();
         if (nome.isEmpty) continue;
         final chave = nome.toLowerCase();
-        final grupo = (row['ex_grupo'] as String? ?? '').trim();
+        final grupo = CatalogoExercicios.resolverGrupoLegado(
+          nome,
+          (row['ex_grupo'] as String? ?? '').trim(),
+        );
         final tipoMetrica = TipoMetricaExercicio.fromCodigo(
           row['ex_tipo_metrica'] as String?,
         );

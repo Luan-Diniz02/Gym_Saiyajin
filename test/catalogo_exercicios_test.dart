@@ -19,7 +19,7 @@ void main() {
       }
     });
 
-    test('Puxada Alta deve usar 0197-qdRxqCj e Levantamento Terra deve estar em PERNAS', () {
+    test('Puxada Alta deve usar 0197-qdRxqCj e Levantamento Terra deve estar em POSTERIOR', () {
       final puxadaAlta = CatalogoExercicios.buscarPorNome('Puxada Alta');
       expect(puxadaAlta, isNotNull);
       expect(puxadaAlta!.codigoMidia, equals('0197-qdRxqCj'));
@@ -27,7 +27,7 @@ void main() {
 
       final terra = CatalogoExercicios.buscarPorNome('Levantamento Terra');
       expect(terra, isNotNull);
-      expect(terra!.grupo, equals('PERNAS'));
+      expect(terra!.grupo, equals('POSTERIOR'));
     });
 
     test('Todos os arquivos .jpg e .gif referenciados devem existir localmente em assets/exercises/', () {
@@ -87,7 +87,10 @@ void main() {
       expect(CatalogoExercicios.buscarPorNome('Crossover Polia Baixa')?.codigoMidia, equals('0179-FVmZVhk'));
       expect(CatalogoExercicios.buscarPorNome('Crossover Polia Alta')?.codigoMidia, equals('1269-UKWTJWR'));
       expect(CatalogoExercicios.buscarPorNome('Glúteo Polia')?.codigoMidia, equals('0228-Kpajagk'));
-      expect(CatalogoExercicios.buscarPorNome('Glúteo Polia')?.grupo, equals('PERNAS'));
+      expect(CatalogoExercicios.buscarPorNome('Glúteo Polia')?.grupo, equals('GLÚTEOS'));
+      expect(CatalogoExercicios.buscarPorNome('Cadeira Adutora')?.grupo, equals('ADUTORES'));
+      expect(CatalogoExercicios.buscarPorNome('Panturrilha Sentado')?.grupo, equals('PANTURRILHAS'));
+      expect(CatalogoExercicios.buscarPorNome('Agachamento Livre')?.grupo, equals('QUADRÍCEPS'));
       expect(CatalogoExercicios.buscarPorNome('Passada')?.codigoMidia, equals('1460-IZVHb27'));
       expect(CatalogoExercicios.buscarPorNome('Tríceps Coice Polia')?.codigoMidia, equals('0860-HEJ6DIX'));
       expect(CatalogoExercicios.buscarPorNome('Tríceps Testa na Polia')?.codigoMidia, equals('1722-1xHyxys'));

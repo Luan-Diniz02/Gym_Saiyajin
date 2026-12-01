@@ -440,10 +440,10 @@ class CatalogoExercicios {
       ],
     ),
 
-    // ==================== PERNAS (23) ====================
+    // ==================== QUADRÍCEPS / POSTERIOR / GLÚTEOS / PANTURRILHAS / ADUTORES (23) ====================
     InfoExercicioCatalogo(
       nome: 'Agachamento Livre',
-      grupo: 'PERNAS',
+      grupo: 'QUADRÍCEPS',
       codigoMidia: '0043-qXTaZnJ',
       equipamento: 'Barra',
       musculoAlvo: 'Quadríceps & Glúteos',
@@ -456,7 +456,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Levantamento Terra',
-      grupo: 'PERNAS',
+      grupo: 'POSTERIOR',
       codigoMidia: '0032-ila4NZS',
       equipamento: 'Barra',
       musculoAlvo: 'Glúteos & Cadeia Posterior',
@@ -469,7 +469,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Leg Press 45',
-      grupo: 'PERNAS',
+      grupo: 'QUADRÍCEPS',
       codigoMidia: '0739-10Z2DXU',
       equipamento: 'Máquina (45°)',
       musculoAlvo: 'Quadríceps & Glúteos',
@@ -482,7 +482,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Cadeira Extensora',
-      grupo: 'PERNAS',
+      grupo: 'QUADRÍCEPS',
       codigoMidia: '0585-my33uHU',
       equipamento: 'Máquina',
       musculoAlvo: 'Quadríceps',
@@ -495,7 +495,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Cadeira Flexora',
-      grupo: 'PERNAS',
+      grupo: 'POSTERIOR',
       codigoMidia: '0599-Zg3XY7P',
       equipamento: 'Máquina',
       musculoAlvo: 'Posterior de Coxa (Isquiotibiais)',
@@ -508,7 +508,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Mesa Flexora',
-      grupo: 'PERNAS',
+      grupo: 'POSTERIOR',
       codigoMidia: '0586-17lJ1kr',
       equipamento: 'Máquina',
       musculoAlvo: 'Posterior de Coxa (Isquiotibiais)',
@@ -521,7 +521,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Panturrilha Máquina',
-      grupo: 'PERNAS',
+      grupo: 'PANTURRILHAS',
       codigoMidia: '0605-ykUOVze',
       equipamento: 'Máquina em Pé',
       musculoAlvo: 'Panturrilhas (Gastrocnêmio)',
@@ -534,7 +534,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Panturrilha no Leg Press',
-      grupo: 'PERNAS',
+      grupo: 'PANTURRILHAS',
       codigoMidia: '1391-ykHcWme',
       equipamento: 'Máquina (Leg Press)',
       musculoAlvo: 'Panturrilhas (Gastrocnêmio & Sóleo)',
@@ -547,7 +547,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Elevação Pélvica',
-      grupo: 'PERNAS',
+      grupo: 'GLÚTEOS',
       codigoMidia: '1409-qKBpF7I',
       equipamento: 'Barra',
       musculoAlvo: 'Glúteo Máximo',
@@ -560,7 +560,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Stiff',
-      grupo: 'PERNAS',
+      grupo: 'POSTERIOR',
       codigoMidia: '0085-wQ2c4XD',
       equipamento: 'Barra',
       musculoAlvo: 'Posterior de Coxa & Glúteos',
@@ -573,7 +573,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Stiff com Halteres',
-      grupo: 'PERNAS',
+      grupo: 'POSTERIOR',
       codigoMidia: '1459-rR0LJzx',
       equipamento: 'Halteres',
       musculoAlvo: 'Posterior de Coxa & Glúteos',
@@ -586,7 +586,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Afundo Halteres',
-      grupo: 'PERNAS',
+      grupo: 'QUADRÍCEPS',
       codigoMidia: '0336-RRWFUcw',
       equipamento: 'Halteres',
       musculoAlvo: 'Quadríceps & Glúteos',
@@ -599,9 +599,10 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Passada',
-      grupo: 'PERNAS',
+      grupo: 'QUADRÍCEPS',
       codigoMidia: '1460-IZVHb27',
       equipamento: 'Peso Corporal / Halteres',
+      tipoMetrica: TipoMetricaExercicio.pesoCorporal,
       musculoAlvo: 'Glúteos & Quadríceps',
       musculosSecundarios: ['Isquiotibiais', 'Panturrilhas', 'Core'],
       instrucoes: [
@@ -612,7 +613,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Glúteo Polia',
-      grupo: 'PERNAS',
+      grupo: 'GLÚTEOS',
       codigoMidia: '0228-Kpajagk',
       equipamento: 'Polia Baixa (Caneleira)',
       musculoAlvo: 'Glúteo Máximo',
@@ -625,7 +626,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Agachamento Búlgaro',
-      grupo: 'PERNAS',
+      grupo: 'QUADRÍCEPS',
       codigoMidia: '0410-qx4fgX7',
       equipamento: 'Halteres',
       musculoAlvo: 'Quadríceps & Glúteo Máximo',
@@ -638,7 +639,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Agachamento Hack',
-      grupo: 'PERNAS',
+      grupo: 'QUADRÍCEPS',
       codigoMidia: '0743-Qa55kX1',
       equipamento: 'Máquina Hack',
       musculoAlvo: 'Quadríceps & Glúteos',
@@ -651,7 +652,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Cadeira Abdutora',
-      grupo: 'PERNAS',
+      grupo: 'GLÚTEOS',
       codigoMidia: '0597-CHpahtl',
       equipamento: 'Máquina',
       musculoAlvo: 'Glúteo Médio & Abdutores',
@@ -664,7 +665,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Cadeira Adutora',
-      grupo: 'PERNAS',
+      grupo: 'ADUTORES',
       codigoMidia: '0598-oHsrypV',
       equipamento: 'Máquina',
       musculoAlvo: 'Adutores (Parte Interna da Coxa)',
@@ -677,7 +678,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Panturrilha Sentado',
-      grupo: 'PERNAS',
+      grupo: 'PANTURRILHAS',
       codigoMidia: '0594-bOOdeyc',
       equipamento: 'Máquina Sentado',
       musculoAlvo: 'Panturrilhas (Sóleo)',
@@ -690,7 +691,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Agachamento Smith',
-      grupo: 'PERNAS',
+      grupo: 'QUADRÍCEPS',
       codigoMidia: '0770-jFtipLl',
       equipamento: 'Barra Guiada (Smith)',
       musculoAlvo: 'Quadríceps & Glúteos',
@@ -703,7 +704,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Agachamento Frontal',
-      grupo: 'PERNAS',
+      grupo: 'QUADRÍCEPS',
       codigoMidia: '0042-zG0zs85',
       equipamento: 'Barra',
       musculoAlvo: 'Quadríceps & Core',
@@ -716,7 +717,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Agachamento Goblet',
-      grupo: 'PERNAS',
+      grupo: 'QUADRÍCEPS',
       codigoMidia: '1760-yn8yg1r',
       equipamento: 'Halter',
       musculoAlvo: 'Quadríceps & Glúteos',
@@ -729,7 +730,7 @@ class CatalogoExercicios {
     ),
     InfoExercicioCatalogo(
       nome: 'Levantamento Terra Sumô',
-      grupo: 'PERNAS',
+      grupo: 'GLÚTEOS',
       codigoMidia: '0117-KgI0tqW',
       equipamento: 'Barra',
       musculoAlvo: 'Glúteos, Adutores & Posterior',
@@ -1241,6 +1242,7 @@ class CatalogoExercicios {
       grupo: 'TRÍCEPS',
       codigoMidia: '0814-X6C6i5Y',
       equipamento: 'Barras Paralelas',
+      tipoMetrica: TipoMetricaExercicio.pesoCorporal,
       musculoAlvo: 'Tríceps & Peitoral Inferior',
       musculosSecundarios: ['Deltoide Anterior'],
       instrucoes: [
@@ -1307,6 +1309,7 @@ class CatalogoExercicios {
       grupo: 'ABDÔMEN',
       codigoMidia: '0277-9Ap7miY',
       equipamento: 'Banco Declinado',
+      tipoMetrica: TipoMetricaExercicio.pesoCorporal,
       musculoAlvo: 'Reto Abdominal',
       musculosSecundarios: ['Flexores do Quadril', 'Oblíquos'],
       instrucoes: [
@@ -1362,6 +1365,7 @@ class CatalogoExercicios {
       grupo: 'ABDÔMEN',
       codigoMidia: '0472-I3tsCnC',
       equipamento: 'Barra Fixa',
+      tipoMetrica: TipoMetricaExercicio.pesoCorporal,
       musculoAlvo: 'Reto Abdominal & Core',
       musculosSecundarios: ['Flexores do Quadril', 'Antebraço'],
       instrucoes: [
@@ -1401,6 +1405,7 @@ class CatalogoExercicios {
       grupo: 'ABDÔMEN',
       codigoMidia: '0857-NAgVB3t',
       equipamento: 'Roda Abdominal (Ab Wheel)',
+      tipoMetrica: TipoMetricaExercicio.pesoCorporal,
       musculoAlvo: 'Reto Abdominal & Core Profundo',
       musculosSecundarios: ['Dorsal', 'Ombros', 'Flexores do Quadril'],
       instrucoes: [
@@ -1414,6 +1419,7 @@ class CatalogoExercicios {
       grupo: 'ABDÔMEN',
       codigoMidia: '0687-XVDdcoj',
       equipamento: 'Peso Corporal / Anilha',
+      tipoMetrica: TipoMetricaExercicio.pesoCorporal,
       musculoAlvo: 'Oblíquos & Core',
       musculosSecundarios: ['Reto Abdominal'],
       instrucoes: [
@@ -1613,6 +1619,20 @@ class CatalogoExercicios {
   /// usando `pesoReps` como fallback caso não esteja listado.
   static TipoMetricaExercicio obterTipoMetricaPadrao(String nome) {
     return buscarPorNome(nome)?.tipoMetrica ?? TipoMetricaExercicio.pesoReps;
+  }
+
+  /// Resolve o grupo muscular atualizado para registros legados salvos como `'PERNAS'`.
+  /// Caso o exercício exista no catálogo, devolve seu grupo específico
+  /// (`QUADRÍCEPS`, `POSTERIOR`, `GLÚTEOS`, `PANTURRILHAS` ou `ADUTORES`).
+  static String resolverGrupoLegado(String nomeExercicio, String grupoAtual) {
+    final norm = grupoAtual.trim().toUpperCase();
+    if (norm == 'PERNAS' || norm == 'PERNA') {
+      final info = buscarPorNome(nomeExercicio);
+      if (info != null) {
+        return info.grupo;
+      }
+    }
+    return grupoAtual;
   }
 
   /// Lista no formato [{'nome': ..., 'grupo': ...}] compatível com SelecaoExercicioModal.

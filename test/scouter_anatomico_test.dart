@@ -27,11 +27,14 @@ void main() {
   });
 
   group('ProgressoController - Telemetria do Mapa de Calor Muscular', () {
-    test('normalizarGrupoMuscular mapeia sinônimos para os 7 grupos canônicos', () {
+    test('normalizarGrupoMuscular mapeia sinônimos para os 11 grupos canônicos', () {
       expect(ProgressoController.normalizarGrupoMuscular('Peitoral'), 'PEITO');
       expect(ProgressoController.normalizarGrupoMuscular('Dorsal'), 'COSTAS');
-      expect(ProgressoController.normalizarGrupoMuscular('Quadríceps'), 'PERNAS');
-      expect(ProgressoController.normalizarGrupoMuscular('Glúteos'), 'PERNAS');
+      expect(ProgressoController.normalizarGrupoMuscular('Quadríceps'), 'QUADRÍCEPS');
+      expect(ProgressoController.normalizarGrupoMuscular('Isquiotibiais'), 'POSTERIOR');
+      expect(ProgressoController.normalizarGrupoMuscular('Glúteos'), 'GLÚTEOS');
+      expect(ProgressoController.normalizarGrupoMuscular('Panturrilhas'), 'PANTURRILHAS');
+      expect(ProgressoController.normalizarGrupoMuscular('Adutores'), 'ADUTORES');
       expect(ProgressoController.normalizarGrupoMuscular('Deltoides'), 'OMBROS');
       expect(ProgressoController.normalizarGrupoMuscular('Biceps'), 'BÍCEPS');
       expect(ProgressoController.normalizarGrupoMuscular('Triceps'), 'TRÍCEPS');
@@ -106,7 +109,7 @@ void main() {
             transformacao: TransformacaoSaiyajin.eliteSaiyajin,
             progressoProxima: 0.5,
             pontosFaltantes: 3500,
-            maiores1RMPorGrupo: {'PEITO': 106.7, 'PERNAS': 133.3},
+            maiores1RMPorGrupo: {'PEITO': 106.7, 'QUADRÍCEPS': 133.3},
           ),
         );
 
@@ -125,9 +128,9 @@ void main() {
         expect(mapa7d['TRÍCEPS']!.seriesValidas, 3);
         expect(mapa7d['TRÍCEPS']!.nivel, NivelAtivacaoMuscular.manutencao);
 
-        // Pernas foi há 15 dias -> inativo na janela de 7 dias
-        expect(mapa7d['PERNAS']!.seriesValidas, 0);
-        expect(mapa7d['PERNAS']!.nivel, NivelAtivacaoMuscular.inativo);
+        // Quadríceps (legado 'Pernas') foi há 15 dias -> inativo na janela de 7 dias
+        expect(mapa7d['QUADRÍCEPS']!.seriesValidas, 0);
+        expect(mapa7d['QUADRÍCEPS']!.nivel, NivelAtivacaoMuscular.inativo);
 
         // Pontos fracos na janela de 7 dias
         final pontosFracos = controller.obterPontosFracosMusculares(
@@ -135,17 +138,27 @@ void main() {
         );
         expect(
           pontosFracos,
-          containsAll(['COSTAS', 'PERNAS', 'OMBROS', 'BÍCEPS', 'ABDÔMEN']),
+          containsAll([
+            'COSTAS',
+            'QUADRÍCEPS',
+            'POSTERIOR',
+            'GLÚTEOS',
+            'PANTURRILHAS',
+            'ADUTORES',
+            'OMBROS',
+            'BÍCEPS',
+            'ABDÔMEN',
+          ]),
         );
         expect(pontosFracos, isNot(contains('PEITO')));
 
-        // Alternando para 30 dias: Pernas entra na contagem
+        // Alternando para 30 dias: Quadríceps entra na contagem
         controller.mudarPeriodoMapaMuscular(PeriodoMapaMuscular.trintaDias);
         final mapa30d = controller.calcularTelemetriaMuscular(
           dataReferencia: dataReferencia,
         );
-        expect(mapa30d['PERNAS']!.seriesValidas, 14);
-        expect(mapa30d['PERNAS']!.nivel, NivelAtivacaoMuscular.manutencao);
+        expect(mapa30d['QUADRÍCEPS']!.seriesValidas, 14);
+        expect(mapa30d['QUADRÍCEPS']!.nivel, NivelAtivacaoMuscular.manutencao);
       },
     );
   });
@@ -170,7 +183,23 @@ void main() {
       );
       expect(
         ScouterAnatomicoWidget.mapearMuscleParaGrupoCanonico(Muscle.rectusFemoris),
-        'PERNAS',
+        'QUADRÍCEPS',
+      );
+      expect(
+        ScouterAnatomicoWidget.mapearMuscleParaGrupoCanonico(Muscle.lateralHamstrings),
+        'POSTERIOR',
+      );
+      expect(
+        ScouterAnatomicoWidget.mapearMuscleParaGrupoCanonico(Muscle.gluteusMaximus),
+        'GLÚTEOS',
+      );
+      expect(
+        ScouterAnatomicoWidget.mapearMuscleParaGrupoCanonico(Muscle.gastrocnemius),
+        'PANTURRILHAS',
+      );
+      expect(
+        ScouterAnatomicoWidget.mapearMuscleParaGrupoCanonico(Muscle.innerThigh),
+        'ADUTORES',
       );
       expect(
         ScouterAnatomicoWidget.mapearMuscleParaGrupoCanonico(Muscle.upperAbdominals),

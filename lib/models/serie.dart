@@ -111,7 +111,7 @@ class Serie {
   bool isValidaParaTipo(TipoMetricaExercicio tipoMetrica) {
     switch (tipoMetrica) {
       case TipoMetricaExercicio.pesoReps:
-        return peso != null && reps != null && peso! > 0 && reps! > 0;
+        return peso != null && reps != null && peso! >= 0 && reps! > 0;
       case TipoMetricaExercicio.duracao:
         return duracaoSegundos != null &&
             duracaoSegundos! > 0 &&

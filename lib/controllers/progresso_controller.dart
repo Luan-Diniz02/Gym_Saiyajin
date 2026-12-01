@@ -119,14 +119,18 @@ class ProgressoController extends ChangeNotifier {
   static const List<String> gruposMuscularesCanonicos = [
     'PEITO',
     'COSTAS',
-    'PERNAS',
+    'QUADRÍCEPS',
+    'POSTERIOR',
+    'GLÚTEOS',
+    'PANTURRILHAS',
+    'ADUTORES',
     'OMBROS',
     'BÍCEPS',
     'TRÍCEPS',
     'ABDÔMEN',
   ];
 
-  /// Normaliza o nome de qualquer grupo muscular para uma das 7 chaves canônicas.
+  /// Normaliza o nome de qualquer grupo muscular para uma das 11 chaves canônicas.
   static String normalizarGrupoMuscular(String grupoRaw) {
     final g = grupoRaw
         .trim()
@@ -143,13 +147,14 @@ class ProgressoController extends ChangeNotifier {
     if (g.contains('COSTA') || g.contains('DORSAL') || g.contains('LOMBAR')) {
       return 'COSTAS';
     }
-    if (g.contains('PERNA') ||
-        g.contains('QUADRICEPS') ||
-        g.contains('GLUTE') ||
-        g.contains('POSTERIOR') ||
-        g.contains('PANTURRILHA') ||
-        g.contains('COXA')) {
-      return 'PERNAS';
+    if (g.contains('POSTERIOR') || g.contains('ISQUIO')) return 'POSTERIOR';
+    if (g.contains('GLUTE') || g.contains('ABDUTOR')) return 'GLÚTEOS';
+    if (g.contains('PANTURRILHA') || g.contains('GEMEO') || g.contains('SOLEO')) {
+      return 'PANTURRILHAS';
+    }
+    if (g.contains('ADUTOR')) return 'ADUTORES';
+    if (g.contains('QUADRICEPS') || g.contains('COXA') || g.contains('PERNA')) {
+      return 'QUADRÍCEPS';
     }
     if (g.contains('OMBRO') || g.contains('DELTOIDE') || g.contains('TRAPEZIO')) {
       return 'OMBROS';

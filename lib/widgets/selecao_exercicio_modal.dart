@@ -32,7 +32,11 @@ class _SelecaoExercicioModalState extends State<SelecaoExercicioModal> {
     'TODOS',
     'PEITO',
     'COSTAS',
-    'PERNAS',
+    'QUADRÍCEPS',
+    'POSTERIOR',
+    'GLÚTEOS',
+    'PANTURRILHAS',
+    'ADUTORES',
     'OMBROS',
     'BÍCEPS',
     'TRÍCEPS',
@@ -47,6 +51,7 @@ class _SelecaoExercicioModalState extends State<SelecaoExercicioModal> {
         .trim()
         .toUpperCase()
         .replaceAll('Í', 'I')
+        .replaceAll('Ú', 'U')
         .replaceAll('Ô', 'O')
         .replaceAll('Ã', 'A')
         .replaceAll('É', 'E');
@@ -139,8 +144,9 @@ class _SelecaoExercicioModalState extends State<SelecaoExercicioModal> {
     TipoMetricaExercicio tipoMetricaEscolhido = isEdicao
         ? widget.controller.resolverTipoMetrica(nomeInicial)
         : TipoMetricaExercicio.pesoReps;
-    const linha1Grupos = ['PEITO', 'COSTAS', 'PERNAS', 'OMBROS'];
-    const linha2Grupos = ['BÍCEPS', 'TRÍCEPS', 'ABDÔMEN', 'OUTROS'];
+    const linha1Grupos = ['PEITO', 'COSTAS', 'OMBROS', 'BÍCEPS'];
+    const linha2Grupos = ['TRÍCEPS', 'ABDÔMEN', 'QUADRÍCEPS', 'POSTERIOR'];
+    const linha3Grupos = ['GLÚTEOS', 'PANTURRILHAS', 'ADUTORES', 'OUTROS'];
 
     InfoExercicioCatalogo? itemCatalogoEscolhido;
     MidiaExercicioCustom? midiaAtual =
@@ -450,6 +456,8 @@ class _SelecaoExercicioModalState extends State<SelecaoExercicioModal> {
                       buildLinhaGrupos(linha1Grupos),
                       const SizedBox(height: 6),
                       buildLinhaGrupos(linha2Grupos),
+                      const SizedBox(height: 6),
+                      buildLinhaGrupos(linha3Grupos),
                       const SizedBox(height: 16),
                       const Text(
                         'TIPO DE MÉTRICA',

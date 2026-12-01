@@ -285,7 +285,7 @@ void main() {
 
       final recordeAgachamento = recordes.first;
       expect(recordeAgachamento.exercicioNome, 'Agachamento Livre');
-      expect(recordeAgachamento.grupo, 'Pernas');
+      expect(recordeAgachamento.grupo, 'QUADRÍCEPS');
       expect(recordeAgachamento.cargaMaxima, 130.0);
       expect(recordeAgachamento.repsCargaMaxima, 1);
       expect(recordeAgachamento.umRepMaxEstimado, 133.3);
