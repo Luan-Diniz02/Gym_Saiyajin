@@ -184,9 +184,9 @@ Para manter o repositório organizado e detalhar com profundidade cada engenhari
 
 - **Flutter / Dart** (Framework mobile multiplataforma)
 - **sqflite** (Banco de dados relacional offline-first com integridade referencial e migrações)
-- **share_plus** (Compartilhamento nativo de cards de imagem PNG e backups JSON)
+- **share_plus** (Compartilhamento nativo de cards de imagem PNG, backups JSON e exportações CSV)
 - **image_picker** (Captura de fotos via câmera e seleção da galeria para o card de treino)
-- **file_picker** (Seleção de arquivos de backup JSON no armazenamento local)
+- **file_picker** (Seleção de arquivos de backup JSON e CSV Hevy/Strong no armazenamento local)
 - **path_provider** (Gerenciamento de caminhos temporários e de documentos)
 - **fl_chart** (Renderização gráfica analítica de curvas de progressão de carga)
 - **muscle_mapper** (Renderização anatômica interativa Frontal e Dorsal em SVG para o Mapa de Calor Muscular)
@@ -230,7 +230,9 @@ gym_saiyajin/
 │   ├── models/                         # Entidades de domínio imutáveis com serialização
 │   │   ├── catalogo_exercicios.dart    # Catálogo offline de 106 exercícios, músculos, assets e sinônimos
 │   │   ├── exercicio.dart
+│   │   ├── exercicio_config.dart       # Notas fixas e descanso personalizado por exercício
 │   │   ├── ficha_treino.dart
+│   │   ├── medida_corporal.dart        # Histórico de peso e medidas (Cápsula Hoi-Poi 2.0)
 │   │   ├── poder_luta.dart
 │   │   ├── recorde_pessoal.dart
 │   │   ├── serie.dart
@@ -241,12 +243,15 @@ gym_saiyajin/
 │   │   ├── historico_screen.dart
 │   │   ├── progresso_screen.dart
 │   │   └── treino_screen.dart
-│   ├── services/                       # Infraestrutura, Hardware e Compartilhamento
-│   │   ├── backup_service.dart
+│   ├── services/                       # Infraestrutura, Hardware, Backup e Interoperabilidade
+│   │   ├── backup_service.dart         # Backup e restauração JSON v5
 │   │   ├── card_share_service.dart
+│   │   ├── csv_export_service.dart     # Exportação CSV (UTF-8 BOM / Excel)
+│   │   ├── csv_import_service.dart     # Importação CSV (Hevy / Strong / Gym Saiyajin)
 │   │   ├── exercicio_custom_midia_service.dart
 │   │   ├── notification_service.dart
-│   │   └── preferences_service.dart
+│   │   ├── preferences_service.dart
+│   │   └── treino_rascunho_service.dart # Recuperação automática de treino (Crash Recovery)
 │   ├── theme/                          # Design Tokens e paleta de cores centralizada
 │   │   └── app_colors.dart
 │   └── widgets/                        # Componentes visuais atômicos e CustomPainters
@@ -260,6 +265,7 @@ gym_saiyajin/
 │       ├── dragon_ball_icon.dart       # CustomPainter das Esferas do Dragão (1-7 estrelas)
 │       ├── dragon_radar_icon.dart      # CustomPainter do Radar do Dragão (meta semanal)
 │       ├── escotilha_camara_painter.dart # CustomPainter da Câmara de Regeneração Médica
+│       ├── evolucao_corporal_widget.dart # Curva de peso corporal e Força Relativa (× BW)
 │       ├── exercicio_midia_widget.dart # Miniaturas arredondadas e modal de GIF sob demanda
 │       ├── gerenciar_fichas_modal.dart
 │       ├── historico_card_widget.dart  # Card de exercício com transição inteligente de PR
@@ -267,19 +273,23 @@ gym_saiyajin/
 │       ├── ki_aura_icon.dart           # CustomPainter da Aura de Ki Saiyajin
 │       ├── metricas_dashboard_widget.dart
 │       ├── modal_ajuste_tempo_sessao.dart
+│       ├── modal_editar_series_sessao.dart # Edição completa de séries em sessões salvas
 │       ├── modal_editar_sessao.dart
 │       ├── modal_encerrar_treino.dart
 │       ├── modal_importar_backup.dart
+│       ├── modal_importar_csv_dialog.dart # Pré-visualização e mapeamento CSV Hevy/Strong
 │       ├── planeta_kaioh_icon.dart     # CustomPainter do Planeta do Sr. Kaioh
 │       ├── poder_luta_card_widget.dart
 │       ├── progresso_grafico_widget.dart
 │       ├── quadro_recordes_modal.dart
 │       ├── saiyajin_date_picker_modal.dart # Seletor de data unificado em PT-BR (Dom-Sáb)
+│       ├── saiyajin_time_picker.dart   # Seletor de horário da sessão
 │       ├── scouter_anatomico_widget.dart # Mapa de Calor Muscular Frontal e Dorsal (MuscleMapper)
 │       ├── scouter_icon.dart           # CustomPainter do Scouter com lente e telemetria
 │       ├── selecao_exercicio_modal.dart
-│       └── serie_row_widget.dart
-├── test/                               # Suíte de 137 testes automatizados
+│       ├── serie_row_widget.dart
+│       └── tendencia_semanal_widget.dart # Gráfico de tendência semanal (8 semanas)
+├── test/                               # Suíte de 163 testes automatizados
 │   ├── backup_test.dart
 │   ├── caminho_serpente_test.dart
 │   ├── capsule_icon_test.dart
@@ -288,6 +298,10 @@ gym_saiyajin/
 │   ├── cronometro_widget_test.dart
 │   ├── dragon_ball_icon_test.dart
 │   ├── dragon_radar_icon_test.dart
+│   ├── fase1_horario_duracao_test.dart
+│   ├── fase2_ergonomia_resiliencia_test.dart
+│   ├── fase3_superset_medidas_tendencia_test.dart
+│   ├── fase4_csv_interoperabilidade_test.dart
 │   ├── ficha_test.dart
 │   ├── imc_test.dart
 │   ├── kinto_un_icon_test.dart
@@ -320,7 +334,7 @@ gym_saiyajin/
 # Obter dependências do projeto
 flutter pub get
 
-# Executar a suíte completa de testes automatizados (137 testes)
+# Executar a suíte completa de testes automatizados (163 testes)
 flutter test
 
 # Verificar análise estática de código (Linter)
