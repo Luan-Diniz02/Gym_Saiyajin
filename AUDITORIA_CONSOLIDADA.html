@@ -760,7 +760,7 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><strong>UX-01</strong></td>
-<td style="text-align: center;">🔴 <strong>Alta</strong></td>
+<td style="text-align: center;"><strong>Alta</strong></td>
 <td style="text-align: left;"><code>lib/widgets/serie_row_widget.dart</code> (L24)</td>
 <td style="text-align: left;"><code>Dismissible</code> apaga a série ao menor deslize sem <code>confirmDismiss</code> e a SnackBar não tem botão "Desfazer".</td>
 <td style="text-align: left;">Perda irreversível de dados registrados durante o cansaço do treino.</td>
@@ -768,7 +768,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>UX-02</strong></td>
-<td style="text-align: center;">🔴 <strong>Alta</strong></td>
+<td style="text-align: center;"><strong>Alta</strong></td>
 <td style="text-align: left;"><code>lib/controllers/treino_controller.dart</code> (L470)</td>
 <td style="text-align: left;">O método <code>preencherSerieComAnterior(index)</code> existe no controller, mas não possui nenhum gatilho na interface.</td>
 <td style="text-align: left;">O usuário enxerga a sugestão no <code>hintText</code>, mas precisa redigitar manualmente os valores a cada série.</td>
@@ -776,7 +776,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>UX-03</strong></td>
-<td style="text-align: center;">🔴 <strong>Alta</strong></td>
+<td style="text-align: center;"><strong>Alta</strong></td>
 <td style="text-align: left;"><code>lib/main.dart</code> (L107)</td>
 <td style="text-align: left;">Falta de tratamento com <code>PopScope</code> na tela principal.</td>
 <td style="text-align: left;">Pressionar "Voltar" no Android encerra a aplicação sem confirmação durante um treino ativo.</td>
@@ -784,7 +784,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>UX-04</strong></td>
-<td style="text-align: center;">🟡 <strong>Média</strong></td>
+<td style="text-align: center;"><strong>Média</strong></td>
 <td style="text-align: left;"><code>lib/screens/treino_screen.dart</code> (L104)</td>
 <td style="text-align: left;">Modal de término de descanso possui <code>barrierDismissible: false</code>.</td>
 <td style="text-align: left;">Bloqueia a tela inteira quando o tempo zera, obrigando o usuário a largar o peso para tocar no botão "BORA!".</td>
@@ -792,7 +792,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>UX-05</strong></td>
-<td style="text-align: center;">🟡 <strong>Média</strong></td>
+<td style="text-align: center;"><strong>Média</strong></td>
 <td style="text-align: left;"><code>lib/controllers/historico_controller.dart</code></td>
 <td style="text-align: left;">Falta de sinalizador <code>isLoading</code>. Controllers iniciam com listas vazias.</td>
 <td style="text-align: left;">Exibe instantaneamente o estado <em>"Nenhum treino registrado"</em> antes de carregar o SQLite, causando "flash" visual incômodo.</td>
@@ -800,7 +800,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>UX-06</strong></td>
-<td style="text-align: center;">🟡 <strong>Média</strong></td>
+<td style="text-align: center;"><strong>Média</strong></td>
 <td style="text-align: left;"><code>lib/widgets/gerenciar_fichas_modal.dart</code></td>
 <td style="text-align: left;">Botões de ajuste de séries padrão possuem apenas 28dp de altura/largura.</td>
 <td style="text-align: left;">Viola a recomendação mínima de acessibilidade de 48dp da Google Material Design, dificultando o toque.</td>
@@ -808,7 +808,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>UX-07</strong></td>
-<td style="text-align: center;">🟡 <strong>Média</strong></td>
+<td style="text-align: center;"><strong>Média</strong></td>
 <td style="text-align: left;"><code>lib/controllers/progresso_controller.dart</code></td>
 <td style="text-align: left;">Medidas default de 69 kg e 1.70 m pré-carregadas.</td>
 <td style="text-align: left;">Usuário recém-instalado vê gráficos e IMC calculados com dados fictícios.</td>
@@ -816,7 +816,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>UI-01</strong></td>
-<td style="text-align: center;">🟢 <strong>Baixa</strong></td>
+<td style="text-align: center;"><strong>Baixa</strong></td>
 <td style="text-align: left;">Vários arquivos em <code>lib/widgets/</code></td>
 <td style="text-align: left;">Cores hexadecimais soltas no código em vez de centralizadas no <code>ThemeData</code> ou <code>AppColors</code>.</td>
 <td style="text-align: left;">Inconsistência na manutenção do design system e temas futuros.</td>
@@ -824,7 +824,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>UI-02</strong></td>
-<td style="text-align: center;">🟢 <strong>Baixa</strong></td>
+<td style="text-align: center;"><strong>Baixa</strong></td>
 <td style="text-align: left;"><code>inputs</code> em modais</td>
 <td style="text-align: left;">Alturas fixas em <code>Container(height: 44)</code>.</td>
 <td style="text-align: left;">Risco de corte de texto caso o usuário ative a escala de fontes ampliada nas configurações do Android.</td>
@@ -917,12 +917,12 @@
     B --&gt; C{"Resolução no Android 8.0+ (API 26+)"}
     C --&gt;|Carrega ic_launcher.xml| D["AdaptiveIconDrawable"]
     D --&gt; E["NotificationManager REJEITA AdaptiveIcon"]
-    E --&gt; F["❌ Ícone Ausente / Espaço Transparente Vazio"]
+    E --&gt; F["Ícone Ausente / Espaço Transparente Vazio"]
     C --&gt;|Fallback para PNG legado| G["ic_launcher.png (Fundo opaco #121214)"]
     G --&gt; H["Regra de Alpha-Mask (Android 5.0 Lollipop+)"]
     H --&gt; I["Todos os canais de cor são descartados"]
     I --&gt; J["Pixels 100% opacos preenchidos com branco sólido"]
-    J --&gt; K["❌ 'White Box' (Caixa branca sem silhueta)"]</code></pre>
+    J --&gt; K["'White Box' (Caixa branca sem silhueta)"]</code></pre>
 <ol>
 <li><strong>Incompatibilidade com Adaptive Icons</strong>: A barra de status colapsada do Android (<code>setSmallIcon</code>) não suporta <code>&lt;adaptive-icon&gt;</code> (que combina foreground e background separados). O <code>NotificationManager</code> exige um <code>BitmapDrawable</code> ou <code>VectorDrawable</code> simples.</li>
 <li><strong>Máscara Alfa Monocromática Obrigatória (API 21+)</strong>: O Android ignora canais de cor (RGB) no Small Icon da barra de status. Onde há transparência (<code>alpha = 0</code>), o Android deixa o fundo passar. Onde há opacidade (<code>alpha &gt; 0</code>), o Android pinta de branco sólido. Como o <code>ic_launcher.png</code> tem um quadrado de fundo preto opaco, o desenho inteiro vira uma caixa branca sólida.</li>

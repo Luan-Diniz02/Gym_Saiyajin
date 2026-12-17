@@ -955,7 +955,7 @@
 <p>A linha de execução da série é a unidade mais utilizada do aplicativo, demandando simetria milimétrica:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>┌─────────────────────────────────────────────────────────────┐
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>│  ┌─────┐   PESO (KG)        REPS                            │
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>│  │PR ⚡│   ┌────────────┐   ┌────────────┐   ┌────────────┐ │
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>│  │PR│   ┌────────────┐   ┌────────────┐   ┌────────────┐ │
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>│  │ (1) │   │     80     │   │     10     │   │     ✓      │ │
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>│  └─────┘   └────────────┘   └────────────┘   └────────────┘ │
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>│  [Stack]   [Input Núm.]     [Input Núm.]     [Botão Check]  │
@@ -971,7 +971,7 @@
 <li>Toque curto no indicador circular alterna ciclicamente entre <strong>Série de Trabalho</strong> (<code>N</code> / numeração sequencial <code>1, 2, 3...</code>), <strong>Aquecimento</strong> (<code>W</code> / ícone vetorial <code>KintoUnIcon</code> dourado que blinda o 1RM e impede falsos PRs), <strong>Drop-set</strong> (<code>D</code> laranja Saiyajin) e <strong>Falha Total</strong> (<code>F</code> rubro Kaioken, atribuindo automaticamente <code>RIR 0 • RPE 10</code>).</li>
 <li>Toque longo abre um modal descritivo com a função fisiológica de cada tipo de série.</li>
 <li><strong>Seletor Retrátil de Esforço (<code>RIR / RPE</code>) &amp; Atalho da Calculadora de Anilhas (<code>ANILHAS</code>)</strong>:</li>
-<li>Pill compacto na base da série que expande horizontalmente os chips de <em>Reps in Reserve</em> (<code>RIR 0</code> a <code>RIR 4+</code> / <code>RPE 10</code> a <code>RPE 6</code>) sob demanda, acompanhado ao lado pelo atalho rápido <strong><code>[ 🏋️ ANILHAS ]</code></strong>.</li>
+<li>Pill compacto na base da série que expande horizontalmente os chips de <em>Reps in Reserve</em> (<code>RIR 0</code> a <code>RIR 4+</code> / <code>RPE 10</code> a <code>RPE 6</code>) sob demanda, acompanhado ao lado pelo atalho rápido <strong><code>[ ANILHAS ]</code></strong>.</li>
 <li><strong>Calculadora de Anilhas e Barra (<code>CalculadoraAnilhasModal</code> &amp; <code>BarraAnilhasPainter</code>)</strong>:<ul>
 <li>Exibe o vetor completo e simétrico da barra vista de frente, adicionando anilhas simultaneamente em <strong>ambos os lados</strong> (<span class="arithmatex">\(\leftarrow \text{Esquerda} \mid \text{Centro} \mid \text{Direita} \rightarrow\)</span>) na <strong>ordem exata em que foram clicadas</strong>.</li>
 <li>Padronização visual sem sobrecarga cromática: anilhas e chips em Laranja Saiyajin (<code>#FF8C00</code>) e botões de adição (<code>+25 KG</code> a <code>+1.25 KG</code>) em preto de alto contraste (<code>#000000</code> com borda <code>#454545</code>).</li>
@@ -1016,12 +1016,12 @@
 <li><strong>Alinhamento em Linha Única Fluida</strong>:</li>
 <li>Reúne em um único <code>Wrap</code> horizontal: <strong>Data do Treino</strong> (<code>21/09/2026</code>), <strong>Tag de Divisão/Nome</strong> (<code>[ COSTAS E BÍCEPS ]</code>) com fundo escuro e borda âmbar, e o <strong>Badge Dourado de PRs</strong> (<code>[ ✪ 2 PRs ]</code>) estilizado com a Esfera do Dragão.</li>
 <li>Alinhamento à direita exclusivo para o <strong>Menu Popup Unificado (<code>⋮</code>)</strong>, eliminando múltiplos botões avulsos na tela e reduzindo drasticamente a sobrecarga cognitiva.</li>
-<li><strong>Transição Inteligente do Badge <code>[🟠 PR]</code> no Card de Exercício</strong>:</li>
-<li><strong>Card Recolhido</strong>: Exibe o badge <code>[🟠 PR]</code> (<code>DragonBallIcon(size: 11, stars: 1)</code>) no subtítulo do cabeçalho do exercício ao lado de <code>[GRUPO] X SÉRIES</code>, permitindo escanear instantaneamente quais exercícios bateram recorde naquela sessão sem precisar abrir todos os cards.</li>
-<li><strong>Card Expandido</strong>: O badge do cabeçalho desaparece automaticamente e o <code>[🟠 PR]</code> é exibido <strong>exclusivamente na linha da série ápice</strong> vencedora daquele exercício, evitando redundância visual de dois badges próximos.</li>
+<li><strong>Transição Inteligente do Badge <code>[PR]</code> no Card de Exercício</strong>:</li>
+<li><strong>Card Recolhido</strong>: Exibe o badge <code>[PR]</code> (<code>DragonBallIcon(size: 11, stars: 1)</code>) no subtítulo do cabeçalho do exercício ao lado de <code>[GRUPO] X SÉRIES</code>, permitindo escanear instantaneamente quais exercícios bateram recorde naquela sessão sem precisar abrir todos os cards.</li>
+<li><strong>Card Expandido</strong>: O badge do cabeçalho desaparece automaticamente e o <code>[PR]</code> é exibido <strong>exclusivamente na linha da série ápice</strong> vencedora daquele exercício, evitando redundância visual de dois badges próximos.</li>
 <li><strong>Padronização de Rótulos de Séries (Estilo Hevy)</strong>:</li>
 <li>Tanto no Histórico (<code>HistoricoCardWidget</code>) quanto nos Exercícios Concluídos da Tela de Treino (<code>TreinoScreen</code>), cada linha exibe seu rótulo descritivo real (<code>Serie.obterRotuloHistorico</code>) sincronizado com o indicador circular:<ul>
-<li><code>(☁️) Aquecimento</code> para séries preparatórias;</li>
+<li><code>(W) Aquecimento</code> para séries preparatórias;</li>
 <li><code>(1) Série 1</code>, <code>(2) Série 2</code>, ... apenas para séries de trabalho (<code>normal</code>);</li>
 <li><code>(D) Drop-set</code> e <code>(F) Falha</code> para séries de intensidade avançada.</li>
 </ul>

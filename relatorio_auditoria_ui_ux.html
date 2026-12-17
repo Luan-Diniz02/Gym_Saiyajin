@@ -723,61 +723,61 @@
 <td><strong>UX-01</strong></td>
 <td>Ergonomia / Dados</td>
 <td>Exclusão de série por arrasto (Dismissible) sem diálogo de confirmação e sem botão de "Desfazer"</td>
-<td style="text-align: center;">🔴 <strong>Crítico</strong></td>
+<td style="text-align: center;"><strong>Crítico</strong></td>
 </tr>
 <tr>
 <td><strong>UX-02</strong></td>
 <td>Fluxo de Treino</td>
 <td>Método <code>preencherSerieComAnterior</code> implementado no controller, mas não conectado à UI (usuário é forçado a redigitar tudo)</td>
-<td style="text-align: center;">🔴 <strong>Crítico</strong></td>
+<td style="text-align: center;"><strong>Crítico</strong></td>
 </tr>
 <tr>
 <td><strong>UX-03</strong></td>
 <td>Navegação / Sistema</td>
 <td>Ausência de <code>PopScope</code>: toque no botão "Voltar" do Android minimiza/fecha o app sem salvar o treino</td>
-<td style="text-align: center;">🔴 <strong>Crítico</strong></td>
+<td style="text-align: center;"><strong>Crítico</strong></td>
 </tr>
 <tr>
 <td><strong>UX-04</strong></td>
 <td>Usabilidade / Interrupção</td>
 <td>Dialog de fim de descanso com <code>barrierDismissible: false</code> bloqueia todo o app com modal intrusivo</td>
-<td style="text-align: center;">🟡 <strong>Médio</strong></td>
+<td style="text-align: center;"><strong>Médio</strong></td>
 </tr>
 <tr>
 <td><strong>UX-05</strong></td>
 <td>Loading States</td>
 <td>Falta de flag de carregamento assíncrono gerando "flash" de tela vazia (Empty State Flicker) no Histórico e Progresso</td>
-<td style="text-align: center;">🟡 <strong>Médio</strong></td>
+<td style="text-align: center;"><strong>Médio</strong></td>
 </tr>
 <tr>
 <td><strong>UX-06</strong></td>
 <td>Gestão de Fichas</td>
 <td>Falta de reordenação arrastável (<code>ReorderableListView</code>) no editor de fichas e alvos de toque abaixo de 48dp</td>
-<td style="text-align: center;">🟡 <strong>Médio</strong></td>
+<td style="text-align: center;"><strong>Médio</strong></td>
 </tr>
 <tr>
 <td><strong>UX-07</strong></td>
 <td>Dados Padrão / Onboarding</td>
 <td>Valores arbitrários hardcoded (69.0 kg / 1.70 m) criam falso diagnóstico inicial de IMC para novos usuários</td>
-<td style="text-align: center;">🟡 <strong>Médio</strong></td>
+<td style="text-align: center;"><strong>Médio</strong></td>
 </tr>
 <tr>
 <td><strong>UI-01</strong></td>
 <td>Consistência Visual</td>
 <td>Proliferação de cores hexadecimais hardcoded fora de <code>AppColors</code> e ausência de suporte/configuração a <code>ThemeData</code> global</td>
-<td style="text-align: center;">🟢 <strong>Baixo</strong></td>
+<td style="text-align: center;"><strong>Baixo</strong></td>
 </tr>
 <tr>
 <td><strong>UI-02</strong></td>
 <td>Tipografia / Acessibilidade</td>
 <td>TextFields e botões com alturas rígidas (<code>height: 44</code>) suscetíveis a corte de texto com Text Scaling alto</td>
-<td style="text-align: center;">🟢 <strong>Baixo</strong></td>
+<td style="text-align: center;"><strong>Baixo</strong></td>
 </tr>
 <tr>
 <td><strong>UI-03</strong></td>
 <td>Identidade Visual</td>
 <td>Falta de tipografia customizada temática (ex: Bebas Neue / Orbitron) para enriquecer o visual anime arcade</td>
-<td style="text-align: center;">💡 <strong>Sugestão</strong></td>
+<td style="text-align: center;"><strong>Sugestão</strong></td>
 </tr>
 </tbody>
 </table>
@@ -793,13 +793,13 @@
 <div class="language-dart highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">return</span><span class="w"> </span><span class="n">Dismissible</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nl">key:</span><span class="w"> </span><span class="n">ValueKey</span><span class="p">(</span><span class="s1">'serie_</span><span class="si">${</span><span class="n">nomeExercicioAtual</span><span class="si">}</span><span class="s1">_</span><span class="si">${</span><span class="n">serie</span><span class="p">.</span><span class="n">hashCode</span><span class="si">}</span><span class="s1">_</span><span class="si">${</span><span class="n">widget</span><span class="p">.</span><span class="n">index</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nl">direction:</span><span class="w"> </span><span class="n">DismissDirection</span><span class="p">.</span><span class="n">endToStart</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="c1">// ⚠️ Falta confirmDismiss!</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="c1">// Falta confirmDismiss!</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nl">onDismissed:</span><span class="w"> </span><span class="p">(</span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="n">widget</span><span class="p">.</span><span class="n">controller</span><span class="p">.</span><span class="n">removerSerie</span><span class="p">(</span><span class="n">widget</span><span class="p">.</span><span class="n">index</span><span class="p">);</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="n">ScaffoldMessenger</span><span class="p">.</span><span class="n">of</span><span class="p">(</span><span class="n">context</span><span class="p">).</span><span class="n">showSnackBar</span><span class="p">(</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">      </span><span class="n">SnackBar</span><span class="p">(</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">        </span><span class="nl">content:</span><span class="w"> </span><span class="n">Text</span><span class="p">(</span><span class="s1">'Série </span><span class="si">${</span><span class="n">widget</span><span class="p">.</span><span class="n">index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">1</span><span class="si">}</span><span class="s1"> removida.'</span><span class="p">),</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">        </span><span class="nl">duration:</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Duration</span><span class="p">(</span><span class="nl">seconds:</span><span class="w"> </span><span class="m">2</span><span class="p">),</span><span class="w"> </span><span class="c1">// ⚠️ Sem ação de desfazer!</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">        </span><span class="nl">duration:</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Duration</span><span class="p">(</span><span class="nl">seconds:</span><span class="w"> </span><span class="m">2</span><span class="p">),</span><span class="w"> </span><span class="c1">// Sem ação de desfazer!</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">      </span><span class="p">),</span>
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="p">);</span>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="p">},</span>
@@ -856,7 +856,7 @@
 <div class="language-dart highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kt">void</span><span class="w"> </span><span class="n">_mostrarDialogoDescansoFinalizado</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="n">showDialog</span><span class="p">(</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nl">context:</span><span class="w"> </span><span class="n">context</span><span class="p">,</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nl">barrierDismissible:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="c1">// ⚠️ Bloqueio total da UI</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nl">barrierDismissible:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="c1">// Bloqueio total da UI</span>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="nl">builder:</span><span class="w"> </span><span class="p">(</span><span class="n">context</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">AlertDialog</span><span class="p">(</span>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="nl">title:</span><span class="w"> </span><span class="n">Text</span><span class="p">(</span><span class="s1">'REGENERAÇÃO CONCLUÍDA!'</span><span class="p">),</span>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">      </span><span class="nl">actions:</span><span class="w"> </span><span class="p">[</span><span class="n">ElevatedButton</span><span class="p">(</span><span class="nl">child:</span><span class="w"> </span><span class="n">Text</span><span class="p">(</span><span class="s1">'BORA!'</span><span class="p">),</span><span class="w"> </span><span class="nl">onPressed:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Navigator</span><span class="p">.</span><span class="n">pop</span><span class="p">(</span><span class="n">context</span><span class="p">))],</span>
