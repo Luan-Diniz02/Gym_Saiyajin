@@ -44,16 +44,16 @@ Apesar da excelente direção de arte e do ótimo uso de haptics (`HapticFeedbac
 
 | ID | Categoria | Descrição do Apontamento | Severidade |
 |---|---|---|:---:|
-| **UX-01** | Ergonomia / Dados | Exclusão de série por arrasto (Dismissible) sem diálogo de confirmação e sem botão de "Desfazer" | 🔴 **Crítico** |
-| **UX-02** | Fluxo de Treino | Método `preencherSerieComAnterior` implementado no controller, mas não conectado à UI (usuário é forçado a redigitar tudo) | 🔴 **Crítico** |
-| **UX-03** | Navegação / Sistema | Ausência de `PopScope`: toque no botão "Voltar" do Android minimiza/fecha o app sem salvar o treino | 🔴 **Crítico** |
-| **UX-04** | Usabilidade / Interrupção | Dialog de fim de descanso com `barrierDismissible: false` bloqueia todo o app com modal intrusivo | 🟡 **Médio** |
-| **UX-05** | Loading States | Falta de flag de carregamento assíncrono gerando "flash" de tela vazia (Empty State Flicker) no Histórico e Progresso | 🟡 **Médio** |
-| **UX-06** | Gestão de Fichas | Falta de reordenação arrastável (`ReorderableListView`) no editor de fichas e alvos de toque abaixo de 48dp | 🟡 **Médio** |
-| **UX-07** | Dados Padrão / Onboarding | Valores arbitrários hardcoded (69.0 kg / 1.70 m) criam falso diagnóstico inicial de IMC para novos usuários | 🟡 **Médio** |
-| **UI-01** | Consistência Visual | Proliferação de cores hexadecimais hardcoded fora de `AppColors` e ausência de suporte/configuração a `ThemeData` global | 🟢 **Baixo** |
-| **UI-02** | Tipografia / Acessibilidade | TextFields e botões com alturas rígidas (`height: 44`) suscetíveis a corte de texto com Text Scaling alto | 🟢 **Baixo** |
-| **UI-03** | Identidade Visual | Falta de tipografia customizada temática (ex: Bebas Neue / Orbitron) para enriquecer o visual anime arcade | 💡 **Sugestão** |
+| **UX-01** | Ergonomia / Dados | Exclusão de série por arrasto (Dismissible) sem diálogo de confirmação e sem botão de "Desfazer" | **Crítico** |
+| **UX-02** | Fluxo de Treino | Método `preencherSerieComAnterior` implementado no controller, mas não conectado à UI (usuário é forçado a redigitar tudo) | **Crítico** |
+| **UX-03** | Navegação / Sistema | Ausência de `PopScope`: toque no botão "Voltar" do Android minimiza/fecha o app sem salvar o treino | **Crítico** |
+| **UX-04** | Usabilidade / Interrupção | Dialog de fim de descanso com `barrierDismissible: false` bloqueia todo o app com modal intrusivo | **Médio** |
+| **UX-05** | Loading States | Falta de flag de carregamento assíncrono gerando "flash" de tela vazia (Empty State Flicker) no Histórico e Progresso | **Médio** |
+| **UX-06** | Gestão de Fichas | Falta de reordenação arrastável (`ReorderableListView`) no editor de fichas e alvos de toque abaixo de 48dp | **Médio** |
+| **UX-07** | Dados Padrão / Onboarding | Valores arbitrários hardcoded (69.0 kg / 1.70 m) criam falso diagnóstico inicial de IMC para novos usuários | **Médio** |
+| **UI-01** | Consistência Visual | Proliferação de cores hexadecimais hardcoded fora de `AppColors` e ausência de suporte/configuração a `ThemeData` global | **Baixo** |
+| **UI-02** | Tipografia / Acessibilidade | TextFields e botões com alturas rígidas (`height: 44`) suscetíveis a corte de texto com Text Scaling alto | **Baixo** |
+| **UI-03** | Identidade Visual | Falta de tipografia customizada temática (ex: Bebas Neue / Orbitron) para enriquecer o visual anime arcade | **Sugestão** |
 
 ---
 
@@ -61,7 +61,7 @@ Apesar da excelente direção de arte e do ótimo uso de haptics (`HapticFeedbac
 
 ---
 
-### 🔴 UX-01: Exclusão Acidental de Séries via Dismissible sem Confirmação ou Undo
+### UX-01: Exclusão Acidental de Séries via Dismissible sem Confirmação ou Undo
 - **Arquivo**: `lib/widgets/serie_row_widget.dart` (Linhas 306-345)
 - **Cenário Real de Uso**: O atleta está na academia com mãos suadas ou descansando entre séries. Ao tentar fazer o scroll vertical da lista de séries, acidentalmente faz um leve gesto horizontal para a esquerda.
 - **Impacto**: O widget `Dismissible` apaga a série instantaneamente do exercício atual. A SnackBar emitida não contém nenhuma `SnackBarAction` ("Desfazer"). O peso e repetições digitados são perdidos para sempre.
@@ -70,13 +70,13 @@ Apesar da excelente direção de arte e do ótimo uso de haptics (`HapticFeedbac
 return Dismissible(
   key: ValueKey('serie_${nomeExercicioAtual}_${serie.hashCode}_${widget.index}'),
   direction: DismissDirection.endToStart,
-  // ⚠️ Falta confirmDismiss!
+  // Falta confirmDismiss!
   onDismissed: (_) {
     widget.controller.removerSerie(widget.index);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Série ${widget.index + 1} removida.'),
-        duration: const Duration(seconds: 2), // ⚠️ Sem ação de desfazer!
+        duration: const Duration(seconds: 2), // Sem ação de desfazer!
       ),
     );
   },
@@ -89,7 +89,7 @@ return Dismissible(
 
 ---
 
-### 🔴 UX-02: Ação Rápida de Auto-preenchimento Órfã (`preencherSerieComAnterior`)
+### UX-02: Ação Rápida de Auto-preenchimento Órfã (`preencherSerieComAnterior`)
 - **Arquivo**: `lib/controllers/treino_controller.dart` (Linhas 614-637) vs `lib/widgets/serie_row_widget.dart` (Linhas 102-110, 215-265)
 - **Problema de UX**: Nos principais apps de musculação do mercado (Hevy, Strong, RepCount), o usuário pode copiar os valores da última sessão com um único toque. No Gym Saiyajin, o controller possui a lógica pronta:
 ```dart
@@ -102,7 +102,7 @@ bool preencherSerieComAnterior(int index) { ... }
 
 ---
 
-### 🔴 UX-03: Falta de Controle de Saída (`PopScope`) e Risco de Perda de Treino Ativo
+### UX-03: Falta de Controle de Saída (`PopScope`) e Risco de Perda de Treino Ativo
 - **Arquivo**: `lib/main.dart` (Linhas 119-147)
 - **Problema de UX**: No Android, o botão/gesto nativo de "Voltar" (Back gesture) encerra ou minimiza o app imediatamente caso o usuário esteja em qualquer aba.
 - **Cenário de Risco**: O usuário está na metade de um treino volumoso (4 exercícios feitos, 1 em andamento), navega até a aba "Progresso" para checar uma carga antiga, e aperta o botão voltar esperando retornar à aba "Treino". Em vez disso, o app fecha.
@@ -129,14 +129,14 @@ PopScope(
 
 ---
 
-### 🟡 UX-04: Alerta de Descanso Invasivo (`barrierDismissible: false`)
+### UX-04: Alerta de Descanso Invasivo (`barrierDismissible: false`)
 - **Arquivo**: `lib/screens/treino_screen.dart` (Linhas 76-128)
 - **Problema de UX**: Quando o cronômetro atinge 00:00, o app dispara vibração, som e abre um `AlertDialog` com `barrierDismissible: false`:
 ```dart
 void _mostrarDialogoDescansoFinalizado() {
   showDialog(
     context: context,
-    barrierDismissible: false, // ⚠️ Bloqueio total da UI
+    barrierDismissible: false, // Bloqueio total da UI
     builder: (context) => AlertDialog(
       title: Text('REGENERAÇÃO CONCLUÍDA!'),
       actions: [ElevatedButton(child: Text('BORA!'), onPressed: () => Navigator.pop(context))],
@@ -150,7 +150,7 @@ void _mostrarDialogoDescansoFinalizado() {
 
 ---
 
-### 🟡 UX-05: Flicker de Estado Vazio (Falta de Loading States nos Controllers)
+### UX-05: Flicker de Estado Vazio (Falta de Loading States nos Controllers)
 - **Arquivos**: `lib/controllers/historico_controller.dart` e `lib/controllers/progresso_controller.dart`
 - **Problema de UX**:
   1. `_sessoesTreino` inicia como lista vazia `[]`.
@@ -164,7 +164,7 @@ void _mostrarDialogoDescansoFinalizado() {
 
 ---
 
-### 🟡 UX-06: Editor de Fichas com Ergonomia Deficiente e Sem Reordenação
+### UX-06: Editor de Fichas com Ergonomia Deficiente e Sem Reordenação
 - **Arquivo**: `lib/widgets/gerenciar_fichas_modal.dart` (Linhas 973-1109)
 - **Problemas Identificados**:
   1. **Sem Drag & Drop**: Enquanto na tela principal os próximos exercícios da ficha podem ser reordenados com arrasto (`ReorderableListView`), no editor de fichas a lista é um `ListView.separated` estático. Para trocar a ordem, o usuário precisa deletar exercícios e adicioná-los novamente.
@@ -177,7 +177,7 @@ void _mostrarDialogoDescansoFinalizado() {
 
 ---
 
-### 🟡 UX-07: Valores Padrão Arbitrários (69kg / 1.70m) Criam Diagnóstico Fantasma
+### UX-07: Valores Padrão Arbitrários (69kg / 1.70m) Criam Diagnóstico Fantasma
 - **Arquivo**: `lib/controllers/progresso_controller.dart` (Linhas 24-28, 86-98)
 - **Problema de UX**:
 ```dart
@@ -195,7 +195,7 @@ double _altura = 1.70;
 
 ---
 
-### 🟢 UI-01 & UI-02: Consistência Visual, Tema Global e Text Scaling
+### UI-01 & UI-02: Consistência Visual, Tema Global e Text Scaling
 - **Arquivos**: `lib/theme/app_colors.dart`, `lib/main.dart` e múltiplos widgets em `lib/widgets/`
 - **Problemas**:
   1. Cores pontuais como `Color(0xFF00E676)`, `Color(0xFFFFD700)`, `Color(0xFFFF9E00)`, `Color(0xFF13141B)`, `Color(0xFF0F1015)` estão instanciadas diretamente nos widgets em vez de referenciar `AppColors`.

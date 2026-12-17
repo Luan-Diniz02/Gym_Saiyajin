@@ -8,7 +8,7 @@ O **Gym Saiyajin** é estruturado sobre princípios sólidos de arquitetura limp
 
 ---
 
-## 🏗️ 1. Visão Geral das Camadas
+## 1. Visão Geral das Camadas
 
 ```mermaid
 graph TD
@@ -61,7 +61,7 @@ graph TD
 
 ---
 
-## 💾 2. Banco de Dados SQLite (Schema v7 & Migrações Cumulativas)
+## 2. Banco de Dados SQLite (Schema v7 & Migrações Cumulativas)
 
 O banco de dados relacional é gerenciado pela classe [`DatabaseHelper`](https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/lib/database/db_helper.dart), armazenado no arquivo `gym_saiyajin.db`.
 
@@ -158,7 +158,7 @@ erDiagram
 
 ---
 
-## ⏱️ 3. Resiliência de Ciclo de Vida e Segundo Plano
+## 3. Resiliência de Ciclo de Vida e Segundo Plano
 
 O monitoramento do tempo de treino e o cronômetro regressivo de descanso entre séries foram desenvolvidos para serem à prova de interrupções de hardware (como tela bloqueada ou alternância de aplicativos):
 
@@ -171,7 +171,7 @@ O monitoramento do tempo de treino e o cronômetro regressivo de descanso entre 
 
 ---
 
-## 🧪 4. Suíte de Testes Automatizados (163 Testes)
+## 4. Suíte de Testes Automatizados (163 Testes)
 
 O repositório possui cobertura ampla de testes unitários, de widgets e de persistência na pasta `test/`, executáveis via `flutter test`:
 

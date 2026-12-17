@@ -8,15 +8,15 @@ Este documento consolida e detalha o planejamento das próximas evoluções tem�
 
 ---
 
-## 🧭 Visão Geral das Propostas
+## Visão Geral das Propostas
 
 ```mermaid
 graph TD
-    A[Identidade Temática Esportiva] --> B[🧪 Câmara de Regeneração - Medical Machine]
-    A --> C[🐍 Caminho da Serpente - Snake Way]
-    A --> D[☁️ Nuvem Voadora - Kinto-un & Tipos de Série / RIR]
-    A --> E[🔥 Scouter Anatômico - Mapa de Calor Muscular]
-    A --> F[🏋️ Pesos do Sr. Kaioh - Calculadora de Anilhas]
+    A[Identidade Temática Esportiva] --> B[Câmara de Regeneração - Medical Machine]
+    A --> C[Caminho da Serpente - Snake Way]
+    A --> D[Nuvem Voadora - Kinto-un & Tipos de Série / RIR]
+    A --> E[Scouter Anatômico - Mapa de Calor Muscular]
+    A --> F[Pesos do Sr. Kaioh - Calculadora de Anilhas]
 
     B --> B1[Recuperação Biológica no Cronômetro de Descanso - Concluído]
     C --> C1[Jornada de Disciplina Contínua na Timeline do Histórico - Concluído]
@@ -27,7 +27,7 @@ graph TD
 
 ---
 
-## 🧪 Proposta 1: A "Câmara de Regeneração Médica" no Cronômetro de Descanso [✅ CONCLUÍDO]
+## Proposta 1: A "Câmara de Regeneração Médica" no Cronômetro de Descanso [CONCLUÍDO]
 
 ### 1. Justificativa & Lore Canônica
 - **Conceito Biológico**: Em Dragon Ball Z, a Câmara de Regeneração Médica (*Medical Machine / Cápsula de Namekusei*) é o ápice da biotecnologia de cura onde Goku se recuperou após as batalhas devastadoras contra as Forças Ginyu.
@@ -43,7 +43,7 @@ graph TD
 
 ---
 
-## 🐍 Proposta 2: Histórico de Treinos como o "Caminho da Serpente" (*Snake Way*) [✅ CONCLUÍDO]
+## Proposta 2: Histórico de Treinos como o "Caminho da Serpente" (*Snake Way*) [CONCLUÍDO]
 
 ### 1. Justificativa & Lore Canônica
 - **Conceito Biológico**: O Caminho da Serpente (*Serpentine Road / Snake Way*) tem 1 milhão de quilômetros e representa a maior prova de disciplina, persistência inabalável e condicionamento que Goku enfrentou para treinar com o Senhor Kaioh.
@@ -65,7 +65,7 @@ graph TD
 
 ---
 
-## ☁️ Proposta 3: A "Nuvem Voadora" (*Kinto-un*) & Tipos de Séries com Métrica de Esforço (RPE / RIR) [✅ CONCLUÍDO]
+## Proposta 3: A "Nuvem Voadora" (*Kinto-un*) & Tipos de Séries com Métrica de Esforço (RPE / RIR) [CONCLUÍDO]
 
 ### 1. Justificativa & Lore Canônica
 - A Nuvem Voadora (*Kinto-un*) representa leveza, pureza e fluidez de movimento sem peso ou fadiga destrutiva.
@@ -86,7 +86,7 @@ graph TD
 
 ---
 
-## 🔥 Proposta 4: O "Scouter Anatômico" (Mapa de Calor Muscular / Muscle Heatmap) [✅ CONCLUÍDO]
+## Proposta 4: O "Scouter Anatômico" (Mapa de Calor Muscular / Muscle Heatmap) [CONCLUÍDO]
 
 ### 1. Justificativa & Lore Canônica
 - O Scouter dos Saiyajins é a ferramenta definitiva de telemetria biológica, capaz de detectar assinaturas de poder, assimetrias e níveis de energia dos guerreiros.
@@ -103,11 +103,11 @@ graph TD
   - Cabeçalho limpo **`MAPA DE CALOR MUSCULAR`**, legenda e chips de telemetria sem o sufixo `"s"` para evitar ambiguidade com segundos (`0`, `1-5`, `6-12`, `13+`), seleção interativa por toque direto nos feixes musculares (`onMuscleTapped`) e painel detalhado de volume + 1RM.
 - **Identificação de PR por Exercício e Série Ápice no Histórico (`HistoricoCardWidget`)**:
   - Cálculo cronológico (`ProgressoController.obterMapaPRsDaSessao`) que identifica a série ápice vencedora de cada exercício na sessão.
-  - Transição inteligente do badge `[🟠 PR]`: visível no cabeçalho do exercício quando recolhido e transferido exclusivamente para a linha da série ápice quando expandido, acompanhado de rótulos descritivos padronizados (`Aquecimento`, `Série X`, `Drop-set`, `Falha`).
+  - Transição inteligente do badge `[PR]`: visível no cabeçalho do exercício quando recolhido e transferido exclusivamente para a linha da série ápice quando expandido, acompanhado de rótulos descritivos padronizados (`Aquecimento`, `Série X`, `Drop-set`, `Falha`).
 
 ---
 
-## 🏋️ Proposta 5: "Pesos Pesados do Senhor Kaioh" (Calculadora de Anilhas e Barra) [✅ CONCLUÍDO]
+## Proposta 5: "Pesos Pesados do Senhor Kaioh" (Calculadora de Anilhas e Barra) [CONCLUÍDO]
 
 ### 1. Justificativa & Lore Canônica
 - Para treinar Goku sob gravidade ampliada de 10x, o Senhor Kaioh colocou pesadas braçadeiras de treinamento que forçaram a superação dos limites biológicos básicos.
@@ -123,24 +123,24 @@ graph TD
 
 ---
 
-## 🗓️ Tabela Comparativa & Status do Roadmap
+## Tabela Comparativa & Status do Roadmap
 
 | Proposta | Componente Principal | Onde Atua | Complexidade | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **🧪 Câmara de Regeneração** | `EscotilhaCamaraPainter` + Cronômetro | `TreinoScreen` (Tela de Treino) | Alta (Painter 3D + animação + sync) | **✅ CONCLUÍDO & TESTADO** |
-| **🐍 Caminho da Serpente** | Barra Senoidal + `PlanetaKaiohIcon` + Odômetro | `HistoricoScreen` (Tela de Histórico) | Alta (Painter senoidal + métricas) | **✅ CONCLUÍDO & TESTADO** |
-| **⚡ Chamas de Ki** | `KiAuraIcon` + `KiAuraPainter` | `PoderLutaCardWidget` & `Recordes` | Média (Silhueta cel-shaded + glows) | **✅ CONCLUÍDO & TESTADO** |
-| **☁️ Nuvem Voadora & RIR/RPE** | `KintoUnIcon` + Seletor de Tipo de Série | `SerieRowWidget`, `Historico` & `DB v4` | Média (Tipos de série + filtro de 1RM) | **✅ CONCLUÍDO & TESTADO** |
-| **🔥 Scouter Anatômico** | `ScouterAnatomicoWidget` (`MuscleMapper` SVG) | `ProgressoScreen` (Dashboard) | Média/Alta (SVG em dupla camada + telemetria) | **✅ CONCLUÍDO & TESTADO** |
-| **🏋️ Pesos do Sr. Kaioh** | `CalculadoraAnilhasModal` + `BarraAnilhasPainter` | `SerieRowWidget` / Campos de Carga | Média (Vetor bilateral + montagem interativa) | **✅ CONCLUÍDO & TESTADO** |
+| **Câmara de Regeneração** | `EscotilhaCamaraPainter` + Cronômetro | `TreinoScreen` (Tela de Treino) | Alta (Painter 3D + animação + sync) | **CONCLUÍDO & TESTADO** |
+| **Caminho da Serpente** | Barra Senoidal + `PlanetaKaiohIcon` + Odômetro | `HistoricoScreen` (Tela de Histórico) | Alta (Painter senoidal + métricas) | **CONCLUÍDO & TESTADO** |
+| **Chamas de Ki** | `KiAuraIcon` + `KiAuraPainter` | `PoderLutaCardWidget` & `Recordes` | Média (Silhueta cel-shaded + glows) | **CONCLUÍDO & TESTADO** |
+| **Nuvem Voadora & RIR/RPE** | `KintoUnIcon` + Seletor de Tipo de Série | `SerieRowWidget`, `Historico` & `DB v4` | Média (Tipos de série + filtro de 1RM) | **CONCLUÍDO & TESTADO** |
+| **Scouter Anatômico** | `ScouterAnatomicoWidget` (`MuscleMapper` SVG) | `ProgressoScreen` (Dashboard) | Média/Alta (SVG em dupla camada + telemetria) | **CONCLUÍDO & TESTADO** |
+| **Pesos do Sr. Kaioh** | `CalculadoraAnilhasModal` + `BarraAnilhasPainter` | `SerieRowWidget` / Campos de Carga | Média (Vetor bilateral + montagem interativa) | **CONCLUÍDO & TESTADO** |
 
 ---
 
-## 📋 Histórico de Execução das Fases
+## Histórico de Execução das Fases
 
-1. **[✅ Concluído] Fase 1: Nuvem Voadora & Tipos de Série com Métrica de Esforço (Kinto-un & RPE/RIR)**:
+1. **[Concluído] Fase 1: Nuvem Voadora & Tipos de Série com Métrica de Esforço (Kinto-un & RPE/RIR)**:
    - `KintoUnIcon` vetorial em Canvas, classificação biomecânica (`normal | warmup | dropset | falha`), blindagem de 1RM/PRs para séries de aquecimento e seletor retrátil de RIR/RPE.
-2. **[✅ Concluído] Fase 2: Scouter Anatômico (Mapa de Calor Muscular) & PRs por Série no Histórico**:
+2. **[Concluído] Fase 2: Scouter Anatômico (Mapa de Calor Muscular) & PRs por Série no Histórico**:
    - Silhuetas anatômicas Frontal e Dorsal em SVG (`muscle_mapper`) em dupla camada para nitidez de contorno, janelas de 7 e 30 dias, alerta de pontos fracos e identificação da série ápice de PR no Histórico.
-3. **[✅ Concluído] Fase 3: Pesos Pesados do Senhor Kaioh (Calculadora de Anilhas), Calendário Mensal & Proteção de Séries**:
+3. **[Concluído] Fase 3: Pesos Pesados do Senhor Kaioh (Calculadora de Anilhas), Calendário Mensal & Proteção de Séries**:
    - Calculadora bilateral de anilhas (`25 kg` a `1.25 kg` e pesos de barra `20/15/10/0 kg`), Calendário Mensal de Domingo a Sábado no Histórico e pop-up de proteção contra inversão de `Peso ↔ Reps` e saltos anômalos.

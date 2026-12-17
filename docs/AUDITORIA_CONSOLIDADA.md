@@ -1,4 +1,4 @@
-# 🥋 Relatório Consolidado de Auditoria Técnica — Gym Saiyajin
+# Relatório Consolidado de Auditoria Técnica — Gym Saiyajin
 
 **Projeto:** `gym_saiyajin`  
 **Data:** 23 de Setembro de 2026  
@@ -11,7 +11,7 @@
 
 ---
 
-## 📑 Sumário
+## Sumário
 
 1. [Visão Geral Executiva](#1-visao-geral-executiva)
 2. [Eixo 1: Auditoria de UI & UX](#2-eixo-1-auditoria-de-ui-ux)
@@ -49,15 +49,15 @@ Entretanto, o crescimento do projeto acumulou débitos técnicos em quatro frent
 
 | ID | Severidade | Componente Afetado | Problema Identificado | Impacto no Usuário | Solução Proposta |
 | :--- | :---: | :--- | :--- | :--- | :--- |
-| **UX-01** | 🔴 **Alta** | `lib/widgets/serie_row_widget.dart` (L24) | `Dismissible` apaga a série ao menor deslize sem `confirmDismiss` e a SnackBar não tem botão "Desfazer". | Perda irreversível de dados registrados durante o cansaço do treino. | Adicionar `confirmDismiss` com `AlertDialog` ou incluir `SnackBarAction(label: 'DESFAZER')`. |
-| **UX-02** | 🔴 **Alta** | `lib/controllers/treino_controller.dart` (L470) | O método `preencherSerieComAnterior(index)` existe no controller, mas não possui nenhum gatilho na interface. | O usuário enxerga a sugestão no `hintText`, mas precisa redigitar manualmente os valores a cada série. | Permitir toque no `hintText` ou adicionar botão de auto-preenchimento ao lado dos campos de texto. |
-| **UX-03** | 🔴 **Alta** | `lib/main.dart` (L107) | Falta de tratamento com `PopScope` na tela principal. | Pressionar "Voltar" no Android encerra a aplicação sem confirmação durante um treino ativo. | Envolver a tela em `PopScope(canPop: !treinoAtivo, onPopInvokedWithResult: ...)` com diálogo de confirmação. |
-| **UX-04** | 🟡 **Média** | `lib/screens/treino_screen.dart` (L104) | Modal de término de descanso possui `barrierDismissible: false`. | Bloqueia a tela inteira quando o tempo zera, obrigando o usuário a largar o peso para tocar no botão "BORA!". | Permitir toque fora para dispensar ou fechar automaticamente após 4 segundos de aviso sonoro/háptico. |
-| **UX-05** | 🟡 **Média** | `lib/controllers/historico_controller.dart` | Falta de sinalizador `isLoading`. Controllers iniciam com listas vazias. | Exibe instantaneamente o estado *"Nenhum treino registrado"* antes de carregar o SQLite, causando "flash" visual incômodo. | Expor `bool isLoading` e exibir um *Shimmer* ou *Spinner* durante o carregamento inicial. |
-| **UX-06** | 🟡 **Média** | `lib/widgets/gerenciar_fichas_modal.dart` | Botões de ajuste de séries padrão possuem apenas 28dp de altura/largura. | Viola a recomendação mínima de acessibilidade de 48dp da Google Material Design, dificultando o toque. | Aumentar a área de clique para no mínimo 44–48dp. |
-| **UX-07** | 🟡 **Média** | `lib/controllers/progresso_controller.dart` | Medidas default de 69 kg e 1.70 m pré-carregadas. | Usuário recém-instalado vê gráficos e IMC calculados com dados fictícios. | Iniciar com valores zerados/nulos e exibir banner amigável: *"Cadastre suas medidas para ativar o scouter"*. |
-| **UI-01** | 🟢 **Baixa** | Vários arquivos em `lib/widgets/` | Cores hexadecimais soltas no código em vez de centralizadas no `ThemeData` ou `AppColors`. | Inconsistência na manutenção do design system e temas futuros. | Centralizar todos os tokens em `AppColors` e padronizar o `ThemeData` global. |
-| **UI-02** | 🟢 **Baixa** | `inputs` em modais | Alturas fixas em `Container(height: 44)`. | Risco de corte de texto caso o usuário ative a escala de fontes ampliada nas configurações do Android. | Utilizar preenchimento por `padding` interno flexível. |
+| **UX-01** | **Alta** | `lib/widgets/serie_row_widget.dart` (L24) | `Dismissible` apaga a série ao menor deslize sem `confirmDismiss` e a SnackBar não tem botão "Desfazer". | Perda irreversível de dados registrados durante o cansaço do treino. | Adicionar `confirmDismiss` com `AlertDialog` ou incluir `SnackBarAction(label: 'DESFAZER')`. |
+| **UX-02** | **Alta** | `lib/controllers/treino_controller.dart` (L470) | O método `preencherSerieComAnterior(index)` existe no controller, mas não possui nenhum gatilho na interface. | O usuário enxerga a sugestão no `hintText`, mas precisa redigitar manualmente os valores a cada série. | Permitir toque no `hintText` ou adicionar botão de auto-preenchimento ao lado dos campos de texto. |
+| **UX-03** | **Alta** | `lib/main.dart` (L107) | Falta de tratamento com `PopScope` na tela principal. | Pressionar "Voltar" no Android encerra a aplicação sem confirmação durante um treino ativo. | Envolver a tela em `PopScope(canPop: !treinoAtivo, onPopInvokedWithResult: ...)` com diálogo de confirmação. |
+| **UX-04** | **Média** | `lib/screens/treino_screen.dart` (L104) | Modal de término de descanso possui `barrierDismissible: false`. | Bloqueia a tela inteira quando o tempo zera, obrigando o usuário a largar o peso para tocar no botão "BORA!". | Permitir toque fora para dispensar ou fechar automaticamente após 4 segundos de aviso sonoro/háptico. |
+| **UX-05** | **Média** | `lib/controllers/historico_controller.dart` | Falta de sinalizador `isLoading`. Controllers iniciam com listas vazias. | Exibe instantaneamente o estado *"Nenhum treino registrado"* antes de carregar o SQLite, causando "flash" visual incômodo. | Expor `bool isLoading` e exibir um *Shimmer* ou *Spinner* durante o carregamento inicial. |
+| **UX-06** | **Média** | `lib/widgets/gerenciar_fichas_modal.dart` | Botões de ajuste de séries padrão possuem apenas 28dp de altura/largura. | Viola a recomendação mínima de acessibilidade de 48dp da Google Material Design, dificultando o toque. | Aumentar a área de clique para no mínimo 44–48dp. |
+| **UX-07** | **Média** | `lib/controllers/progresso_controller.dart` | Medidas default de 69 kg e 1.70 m pré-carregadas. | Usuário recém-instalado vê gráficos e IMC calculados com dados fictícios. | Iniciar com valores zerados/nulos e exibir banner amigável: *"Cadastre suas medidas para ativar o scouter"*. |
+| **UI-01** | **Baixa** | Vários arquivos em `lib/widgets/` | Cores hexadecimais soltas no código em vez de centralizadas no `ThemeData` ou `AppColors`. | Inconsistência na manutenção do design system e temas futuros. | Centralizar todos os tokens em `AppColors` e padronizar o `ThemeData` global. |
+| **UI-02** | **Baixa** | `inputs` em modais | Alturas fixas em `Container(height: 44)`. | Risco de corte de texto caso o usuário ative a escala de fontes ampliada nas configurações do Android. | Utilizar preenchimento por `padding` interno flexível. |
 
 ---
 
@@ -93,12 +93,12 @@ flowchart TD
     B --> C{"Resolução no Android 8.0+ (API 26+)"}
     C -->|Carrega ic_launcher.xml| D["AdaptiveIconDrawable"]
     D --> E["NotificationManager REJEITA AdaptiveIcon"]
-    E --> F["❌ Ícone Ausente / Espaço Transparente Vazio"]
+    E --> F["Ícone Ausente / Espaço Transparente Vazio"]
     C -->|Fallback para PNG legado| G["ic_launcher.png (Fundo opaco #121214)"]
     G --> H["Regra de Alpha-Mask (Android 5.0 Lollipop+)"]
     H --> I["Todos os canais de cor são descartados"]
     I --> J["Pixels 100% opacos preenchidos com branco sólido"]
-    J --> K["❌ 'White Box' (Caixa branca sem silhueta)"]
+    J --> K["'White Box' (Caixa branca sem silhueta)"]
 ```
 
 1. **Incompatibilidade com Adaptive Icons**: A barra de status colapsada do Android (`setSmallIcon`) não suporta `<adaptive-icon>` (que combina foreground e background separados). O `NotificationManager` exige um `BitmapDrawable` ou `VectorDrawable` simples.

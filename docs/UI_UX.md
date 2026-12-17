@@ -10,7 +10,7 @@ A identidade visual combina o rigor e a sobriedade dos principais aplicativos de
 
 ---
 
-## 🏛️ 1. Princípios Fundamentais de UX
+## 1. Princípios Fundamentais de UX
 
 ```mermaid
 graph TD
@@ -47,7 +47,7 @@ graph TD
 
 ---
 
-## 🎨 2. Design Tokens & Cores (`AppColors`)
+## 2. Design Tokens & Cores (`AppColors`)
 
 A paleta é construída sobre uma base **OLED True Dark**, minimizando o consumo de bateria durante treinos longos e eliminando o ofuscamento visual em ambientes escuros de academia:
 
@@ -85,7 +85,7 @@ Cada nível de Ki possui uma identidade cromática exclusiva aplicada em auras, 
 
 ---
 
-## 📱 3. Anatomia Visual dos Componentes
+## 3. Anatomia Visual dos Componentes
 
 ### 1. Série Row (`SerieRowWidget`)
 
@@ -98,7 +98,7 @@ A linha de execução da série é a unidade mais utilizada do aplicativo, deman
 ```text
 ┌─────────────────────────────────────────────────────────────┐
 │  ┌─────┐   PESO (KG)        REPS                            │
-│  │PR ⚡│   ┌────────────┐   ┌────────────┐   ┌────────────┐ │
+│  │PR│   ┌────────────┐   ┌────────────┐   ┌────────────┐ │
 │  │ (1) │   │     80     │   │     10     │   │     ✓      │ │
 │  └─────┘   └────────────┘   └────────────┘   └────────────┘ │
 │  [Stack]   [Input Núm.]     [Input Núm.]     [Botão Check]  │
@@ -114,7 +114,7 @@ A linha de execução da série é a unidade mais utilizada do aplicativo, deman
   - Toque curto no indicador circular alterna ciclicamente entre **Série de Trabalho** (`N` / numeração sequencial `1, 2, 3...`), **Aquecimento** (`W` / ícone vetorial `KintoUnIcon` dourado que blinda o 1RM e impede falsos PRs), **Drop-set** (`D` laranja Saiyajin) e **Falha Total** (`F` rubro Kaioken, atribuindo automaticamente `RIR 0 • RPE 10`).
   - Toque longo abre um modal descritivo com a função fisiológica de cada tipo de série.
 - **Seletor Retrátil de Esforço (`RIR / RPE`) & Atalho da Calculadora de Anilhas (`ANILHAS`)**:
-  - Pill compacto na base da série que expande horizontalmente os chips de *Reps in Reserve* (`RIR 0` a `RIR 4+` / `RPE 10` a `RPE 6`) sob demanda, acompanhado ao lado pelo atalho rápido **`[ 🏋️ ANILHAS ]`**.
+  - Pill compacto na base da série que expande horizontalmente os chips de *Reps in Reserve* (`RIR 0` a `RIR 4+` / `RPE 10` a `RPE 6`) sob demanda, acompanhado ao lado pelo atalho rápido **`[ ANILHAS ]`**.
   - **Calculadora de Anilhas e Barra (`CalculadoraAnilhasModal` & `BarraAnilhasPainter`)**:
     - Exibe o vetor completo e simétrico da barra vista de frente, adicionando anilhas simultaneamente em **ambos os lados** ($\leftarrow \text{Esquerda} \mid \text{Centro} \mid \text{Direita} \rightarrow$) na **ordem exata em que foram clicadas**.
     - Padronização visual sem sobrecarga cromática: anilhas e chips em Laranja Saiyajin (`#FF8C00`) e botões de adição (`+25 KG` a `+1.25 KG`) em preto de alto contraste (`#000000` com borda `#454545`).
@@ -154,12 +154,12 @@ A linha de execução da série é a unidade mais utilizada do aplicativo, deman
 - **Alinhamento em Linha Única Fluida**:
   - Reúne em um único `Wrap` horizontal: **Data do Treino** (`21/09/2026`), **Tag de Divisão/Nome** (`[ COSTAS E BÍCEPS ]`) com fundo escuro e borda âmbar, e o **Badge Dourado de PRs** (`[ ✪ 2 PRs ]`) estilizado com a Esfera do Dragão.
   - Alinhamento à direita exclusivo para o **Menu Popup Unificado (`⋮`)**, eliminando múltiplos botões avulsos na tela e reduzindo drasticamente a sobrecarga cognitiva.
-- **Transição Inteligente do Badge `[🟠 PR]` no Card de Exercício**:
-  - **Card Recolhido**: Exibe o badge `[🟠 PR]` (`DragonBallIcon(size: 11, stars: 1)`) no subtítulo do cabeçalho do exercício ao lado de `[GRUPO] X SÉRIES`, permitindo escanear instantaneamente quais exercícios bateram recorde naquela sessão sem precisar abrir todos os cards.
-  - **Card Expandido**: O badge do cabeçalho desaparece automaticamente e o `[🟠 PR]` é exibido **exclusivamente na linha da série ápice** vencedora daquele exercício, evitando redundância visual de dois badges próximos.
+- **Transição Inteligente do Badge `[PR]` no Card de Exercício**:
+  - **Card Recolhido**: Exibe o badge `[PR]` (`DragonBallIcon(size: 11, stars: 1)`) no subtítulo do cabeçalho do exercício ao lado de `[GRUPO] X SÉRIES`, permitindo escanear instantaneamente quais exercícios bateram recorde naquela sessão sem precisar abrir todos os cards.
+  - **Card Expandido**: O badge do cabeçalho desaparece automaticamente e o `[PR]` é exibido **exclusivamente na linha da série ápice** vencedora daquele exercício, evitando redundância visual de dois badges próximos.
 - **Padronização de Rótulos de Séries (Estilo Hevy)**:
   - Tanto no Histórico (`HistoricoCardWidget`) quanto nos Exercícios Concluídos da Tela de Treino (`TreinoScreen`), cada linha exibe seu rótulo descritivo real (`Serie.obterRotuloHistorico`) sincronizado com o indicador circular:
-    - `(☁️) Aquecimento` para séries preparatórias;
+    - `(W) Aquecimento` para séries preparatórias;
     - `(1) Série 1`, `(2) Série 2`, ... apenas para séries de trabalho (`normal`);
     - `(D) Drop-set` e `(F) Falha` para séries de intensidade avançada.
 - **Nó Uniforme de Calendário**:
@@ -203,7 +203,7 @@ A linha de execução da série é a unidade mais utilizada do aplicativo, deman
 
 ---
 
-## 📸 4. Estúdio de Compartilhamento Social (UX Imersiva)
+## 4. Estúdio de Compartilhamento Social (UX Imersiva)
 
 O gerador de cartões sociais foi construído com arquitetura de estúdio em tela cheia (`Dialog.fullscreen`), eliminando qualquer sensação de caixa flutuante espremida:
 
@@ -247,7 +247,7 @@ graph TD
 
 ---
 
-## 🔮 5. Componentes Vetoriais Proprietários (CustomPainter)
+## 5. Componentes Vetoriais Proprietários (CustomPainter)
 
 Substituímos o uso de emojis convencionais por arte vetorial matemática renderizada via código direto no Canvas:
 
@@ -376,7 +376,7 @@ Substituímos o uso de emojis convencionais por arte vetorial matemática render
 
 ---
 
-## 🛡️ 6. Diretrizes de Proteção de Layout & Acessibilidade
+## 6. Diretrizes de Proteção de Layout & Acessibilidade
 
 1. **Proteção Contra Barras do Sistema (`SafeArea` & `viewInsets`)**:
    - Todo modal e tela implementa margens dinâmicas de `SafeArea`, garantindo que a barra de navegação de 3 botões ou a linha gestual do Android nunca sobreponha botões ou inputs de texto.
@@ -393,7 +393,7 @@ Substituímos o uso de emojis convencionais por arte vetorial matemática render
 
 ---
 
-## 🥋 7. Manifesto de Identidade: Seriedade Esportiva vs Temática Saiyajin
+## 7. Manifesto de Identidade: Seriedade Esportiva vs Temática Saiyajin
 
 O **Gym Saiyajin** é, primordialmente, uma **ferramenta de musculação e performance de força real**. A aplicação de temáticas de anime no design de software corre um risco crônico e documentado: a **caricatura infantilizada**, na qual piadas internas, slogans gritados ou excesso de referências transformam a ferramenta em um brinquedo, gerando constrangimento ao ser utilizado no ambiente da academia.
 

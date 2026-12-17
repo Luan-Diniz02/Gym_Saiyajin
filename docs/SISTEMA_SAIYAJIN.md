@@ -8,7 +8,7 @@ O **Gym Saiyajin** combina o rigor do treinamento de força e hipertrofia com um
 
 ---
 
-## 🧮 1. A Fórmula Híbrida do Poder de Luta (Ki)
+## 1. A Fórmula Híbrida do Poder de Luta (Ki)
 
 O Poder de Luta do guerreiro é dinâmico e reflete tanto a **força bruta** quanto o **volume acumulado** e a **frequência de superação**:
 
@@ -33,7 +33,7 @@ $$\text{Poder de Luta (Ki)} = \left(\sum \text{Maior 1RM Estimado por Grupo Musc
 
 ---
 
-## 👑 2. Patamares de Poder & Transformações Canônicas
+## 2. Patamares de Poder & Transformações Canônicas
 
 O Ki acumulado determina o **Patamar de Poder** do guerreiro, desbloqueando auras visuais, cores de destaque e subtítulos épicos na interface:
 
@@ -53,9 +53,9 @@ O Ki acumulado determina o **Patamar de Poder** do guerreiro, desbloqueando aura
 
 ---
 
-## 🎨 3. Componentes Vetoriais Nativos (CustomPainter)
+## 3. Componentes Vetoriais Nativos (CustomPainter)
 
-Eliminamos o uso excessivo de emojis genéricos (como 📦 ou ⚡) em favor de ícones vetoriais proprietários desenhados diretamente no Canvas do Flutter:
+Eliminamos o uso excessivo de emojis genéricos (como ou) em favor de ícones vetoriais proprietários desenhados diretamente no Canvas do Flutter:
 
 ### `DragonBallIcon`
 - **Arquivo**: [`lib/widgets/dragon_ball_icon.dart`](https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/lib/widgets/dragon_ball_icon.dart)
@@ -132,7 +132,7 @@ Eliminamos o uso excessivo de emojis genéricos (como 📦 ou ⚡) em favor de �
 
 ---
 
-## 📊 4. Estimativa de 1RM (Fórmula de Epley Refinada) & Série Ápice de PR
+## 4. Estimativa de 1RM (Fórmula de Epley Refinada) & Série Ápice de PR
 
 Para mensurar recordes e calcular o Poder de Luta sem forçar o praticante a testar cargas máximas perigosas com 1 repetição, o app adota a fórmula de Epley com salvaguardas fisiológicas:
 
@@ -144,12 +144,12 @@ $$1\text{RM} = \begin{cases}
 
 - **Blindagem de Séries de Aquecimento (`warmup`)**: Séries marcadas como aquecimento são automaticamente excluídas do cálculo de 1RM, da detecção de PRs e do pilar de Força Base do Poder de Luta.
 - **Teto Estatístico de 15 Repetições**: Séries com mais de 15 reps medem primordialmente resistência muscular localizada (RML) e não força máxima neuromuscular; portanto, a fórmula limita o multiplicador em 15 para prevenir distorções hiperbólicas nos cálculos de 1RM.
-- **Identificação da Série Ápice da Sessão (`obterMapaPRsDaSessao`)**: Ao reconstruir cronologicamente o histórico, caso múltiplas séries de um mesmo exercício superem o recorde anterior na mesma sessão, o sistema destaca como `[🟠 PR]` unicamente a **série ápice** (aquela que atingiu o novo topo absoluto de carga ou 1RM do exercício naquele treino), mantendo correspondência 1-para-1 com o contador de PRs da sessão.
+- **Identificação da Série Ápice da Sessão (`obterMapaPRsDaSessao`)**: Ao reconstruir cronologicamente o histórico, caso múltiplas séries de um mesmo exercício superem o recorde anterior na mesma sessão, o sistema destaca como `[PR]` unicamente a **série ápice** (aquela que atingiu o novo topo absoluto de carga ou 1RM do exercício naquele treino), mantendo correspondência 1-para-1 com o contador de PRs da sessão.
 - **Formatação Limpa**: Valores inteiros são apresentados sem casas decimais (`120 kg`), enquanto frações preservam uma casa decimal (`102.5 kg`).
 
 ---
 
-## 🐍 5. O Caminho da Serpente & Odômetro de Ferro (1.000.000 km)
+## 5. O Caminho da Serpente & Odômetro de Ferro (1.000.000 km)
 
 Na lore canônica de Dragon Ball Z, o **Caminho da Serpente** (*Snake Way*) tem exatamente 1 milhão de quilômetros de extensão e paira sobre as nuvens do Outro Mundo, conectando o Palácio de Enma Daioh ao Planeta do Senhor Kaioh. Representa a prova máxima de disciplina física e resiliência mental que Goku enfrentou para obter o treinamento dos Deuses.
 
@@ -187,7 +187,7 @@ De acordo com a distância percorrida ($\frac{\text{km}}{1.000.000} \times 100$)
 
 ---
 
-## ⚡ 6. A Aura de Ki Saiyajin (`KiAuraIcon`)
+## 6. A Aura de Ki Saiyajin (`KiAuraIcon`)
 
 ### A. Lore & Conceito Fisiológico
 Em Dragon Ball Z, o **Ki** (気) é a força vital que emana do espírito e dos músculos do lutador. Quando um guerreiro eleva seu poder ao extremo ou atinge novas transformações, o Ki transborda na forma de uma **Aura Flamejante** (*Ki Aura*) que envolve todo o corpo com labaredas verticais afiadas e faíscas elétricas.
@@ -205,7 +205,7 @@ No treinamento esportivo do **Gym Saiyajin**, essa aura simboliza o **Vigor e a 
 
 ---
 
-## 🔥 7. Mapa de Calor Muscular & Telemetria Fisiológica (`ScouterAnatomicoWidget`)
+## 7. Mapa de Calor Muscular & Telemetria Fisiológica (`ScouterAnatomicoWidget`)
 
 <p align="center">
   <img src="images/mapa_calor.png" width="55%" alt="Mapa de Calor Muscular Frontal e Dorsal" />
@@ -222,7 +222,7 @@ Para orientar a distribuição equilibrada do volume de treinamento e evitar pon
 
 ---
 
-## 🛡️ 8. Blindagem Temática: Fisiologia Esportiva como Alicerce da Lore
+## 8. Blindagem Temática: Fisiologia Esportiva como Alicerce da Lore
 
 Para que o **Gym Saiyajin** mantenha credibilidade inabalável como aplicativo de musculação sério, todo o sistema opera sob o princípio de **Fisiologia em Primeiro Lugar**:
 

@@ -10,7 +10,7 @@ O objetivo é proporcionar ao atleta um cartão comemorativo de alto impacto, qu
 
 ---
 
-## 📐 1. Proporções Disponíveis
+## 1. Proporções Disponíveis
 
 O modal permite alternar instantaneamente entre dois formatos de exportação:
 
@@ -21,7 +21,7 @@ O modal permite alternar instantaneamente entre dois formatos de exportação:
 
 ---
 
-## 🎭 2. Presets de Overlay
+## 2. Presets de Overlay
 
 O atleta dispõe de 3 estilos de composição gráfica que podem ser alternados com um único toque:
 
@@ -66,7 +66,7 @@ graph TD
 
 ---
 
-## 🎨 3. Controles & Customização
+## 3. Controles & Customização
 
 <p align="center">
   <img src="images/demo_compartilhar_social.gif" width="40%" alt="Demonstração do Modal de Compartilhamento Social" />
@@ -100,7 +100,7 @@ No painel inferior do estúdio em tela cheia (com `SafeArea` e pré-visualizaç�
 
 ---
 
-## ⚙️ 4. Pipeline Técnico de Geração e Exportação
+## 4. Pipeline Técnico de Geração e Exportação
 
 ```mermaid
 sequenceDiagram

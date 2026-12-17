@@ -25,7 +25,7 @@ def on_pre_build(config):
         # 4. Remove auto-referência na Home do portal (banner redundante "Acessar Portal Web" quando já se está no portal)
         redundant_portal_block = re.compile(
             r'<p align="center">\s*<a href="https://luan-diniz02\.github\.io/Gym_Saiyajin/">.*?</a>\s*</p>\s*'
-            r'> 🌐 \*\*Portal Interativo Online\*\*:.*?\n\n',
+            r'> (?:🌐 )?\*\*Portal Interativo Online\*\*:.*?\n\n',
             re.DOTALL
         )
         welcome_callout = (
