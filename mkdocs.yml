@@ -71,8 +71,3 @@ nav:
   - Sistema Ki: SISTEMA_SAIYAJIN.md
   - Social & Cards: COMPARTILHAMENTO_SOCIAL.md
   - Catálogo: GUIA_CATALOGO_EXERCICIOS.md
-  - Roadmap: ROADMAP_TEMATICO.md
-
-not_in_nav: |
-  AUDITORIA_CONSOLIDADA.md
-  relatorio_auditoria_ui_ux.md

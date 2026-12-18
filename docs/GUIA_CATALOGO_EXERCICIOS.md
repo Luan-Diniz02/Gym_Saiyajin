@@ -140,7 +140,7 @@ Insira a nova entrada na lista estática `CatalogoExercicios.exerciciosPadrao` s
 ```dart
 InfoExercicioCatalogo(
   nome: 'Glúteo Polia',
-  grupo: 'PERNAS',
+  grupo: 'GLÚTEOS',
   codigoMidia: '0228-Kpajagk',
   equipamento: 'Polia',
   musculoAlvo: 'Glúteo Máximo',
@@ -154,8 +154,8 @@ InfoExercicioCatalogo(
 ```
 
 > [!NOTE]
-> **Grupos Musculares Válidos no Padrão do App:**
-> `'PEITO'`, `'COSTAS'`, `'PERNAS'`, `'OMBROS'`, `'BÍCEPS'`, `'TRÍCEPS'`, `'ABDÔMEN'`.
+> **Grupos Musculares Canônicos (11 grupos):**
+> `'PEITO'`, `'COSTAS'`, `'QUADRÍCEPS'`, `'POSTERIOR'`, `'GLÚTEOS'`, `'PANTURRILHAS'`, `'ADUTORES'`, `'OMBROS'`, `'BÍCEPS'`, `'TRÍCEPS'`, `'ABDÔMEN'`.
 
 ---
 

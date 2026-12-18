@@ -124,7 +124,6 @@ O **Gym Saiyajin** é um aplicativo Android para registro e análise de treinos 
 - [Sistema Saiyajin e Progressão de Ki](docs/SISTEMA_SAIYAJIN.md) — fórmula do Ki, estimativa de 1RM, Caminho da Serpente e telemetria muscular.
 - [Compartilhamento Social](docs/COMPARTILHAMENTO_SOCIAL.md) — presets de overlay, proporções e captura em 3x DPI.
 - [Guia Técnico do Catálogo de Exercícios](docs/GUIA_CATALOGO_EXERCICIOS.md) — curadoria de assets (`180×180`) e validação dos 106 exercícios.
-- [Propostas Temáticas](docs/ROADMAP_TEMATICO.md) — registro das propostas temáticas implementadas.
 
 ---
 
