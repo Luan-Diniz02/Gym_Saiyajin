@@ -320,25 +320,6 @@
   
 
       
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="ROADMAP_TEMATICO.html" class="md-tabs__link">
-        
-  
-  
-    
-  
-  Roadmap
-
-      </a>
-    </li>
-  
-
-      
     </ul>
   </div>
 </nav>
@@ -638,33 +619,6 @@
   
 
     
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="ROADMAP_TEMATICO.html" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Roadmap
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
   </ul>
 </nav>
                   </div>
@@ -914,145 +868,34 @@
 </ol>
 <hr />
 <h2 id="4-suite-de-testes-automatizados-163-testes">4. Suíte de Testes Automatizados (163 Testes)</h2>
-<p>O repositório possui cobertura ampla de testes unitários, de widgets e de persistência na pasta <code>test/</code>, executáveis via <code>flutter test</code>:</p>
+<p>Executável via <code>flutter test</code>, a suíte cobre lógica de domínio, persistência SQLite em memória (<code>sqflite_common_ffi</code>) e renderização de widgets/painters:</p>
 <table>
 <thead>
 <tr>
-<th style="text-align: left;">Arquivo de Teste</th>
-<th style="text-align: left;">Área de Cobertura</th>
-<th style="text-align: left;">Casos Chave</th>
+<th style="text-align: left;">Domínio</th>
+<th style="text-align: left;">Escopo Validado</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/fase1_horario_duracao_test.dart"><code>test/fase1_horario_duracao_test.dart</code></a></td>
-<td style="text-align: left;">Horário da Sessão &amp; Exercícios por Duração</td>
-<td style="text-align: left;">Intervalo <code>HH:mm – HH:mm</code>, <code>TipoMetricaExercicio</code>, mini-cronômetro na <code>SerieRowWidget</code>, PRs de duração e migração <code>v4 → v7</code>.</td>
+<td style="text-align: left;"><strong>Persistência &amp; Migrações SQLite</strong></td>
+<td style="text-align: left;">CRUD transacional, <code>ON DELETE CASCADE</code>, agregação de PRs, notas fixas/descanso por exercício, medidas corporais e migrações cumulativas (<code>v3 → v4</code>, <code>v4 → v7</code>).</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/fase2_ergonomia_resiliencia_test.dart"><code>test/fase2_ergonomia_resiliencia_test.dart</code></a></td>
-<td style="text-align: left;">Notas, Descanso por Exercício, Edição &amp; Crash Recovery</td>
-<td style="text-align: left;"><code>exercicio_configs</code>, nota da sessão, edição transacional completa de séries salvas e restauração automática de rascunho.</td>
+<td style="text-align: left;"><strong>Treino, Ergonomia &amp; Resiliência</strong></td>
+<td style="text-align: left;">Fluxo de séries, tipos (<code>normal</code>, <code>warmup</code>, <code>dropset</code>, <code>falha</code>), RIR/RPE, proteção <code>Peso ↔ Reps</code>, calculadora de anilhas, superséries, cronômetro em background e <em>Crash Recovery</em>.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/fase3_superset_medidas_tendencia_test.dart"><code>test/fase3_superset_medidas_tendencia_test.dart</code></a></td>
-<td style="text-align: left;">Superséries, Cápsula 2.0, Comparativo &amp; Tendência</td>
-<td style="text-align: left;">Salto direto <code>v4 → v7</code>, agrupamento/alternância de superséries + rascunho, medidas corporais, força relativa (<code>× BW</code>), delta entre sessões e tendência de 8 semanas.</td>
+<td style="text-align: left;"><strong>Telemetria, Progresso &amp; Histórico</strong></td>
+<td style="text-align: left;">Fórmula do Ki, 1RM (Epley), Mapa de Calor (11 grupos), série ápice de PR, Caminho da Serpente, calendário mensal (<em>streak</em>), comparativo de sessão, tendência de 8 semanas e Força Relativa.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/fase4_csv_interoperabilidade_test.dart"><code>test/fase4_csv_interoperabilidade_test.dart</code></a></td>
-<td style="text-align: left;">Exportação CSV &amp; Importação Hevy / Strong</td>
-<td style="text-align: left;">UTF-8 BOM, escape RFC 4180, round-trip, mapeamento EN/PT-BR do Hevy e Strong, conversão <code>lbs → kg</code> e <code>RPE → RIR</code>, modal de pré-visualização.</td>
+<td style="text-align: left;"><strong>Interoperabilidade &amp; Backup</strong></td>
+<td style="text-align: left;">Exportação/importação Backup JSON <code>v5</code> (retrocompatível <code>v1–v4</code>), exportação CSV (UTF-8 BOM / RFC 4180) e importação Hevy/Strong CSV com mapeamento EN/PT-BR.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/catalogo_exercicios_test.dart"><code>test/catalogo_exercicios_test.dart</code></a></td>
-<td style="text-align: left;">Catálogo Offline (106 Exercícios) &amp; Mídias</td>
-<td style="text-align: left;">Integridade dos 106 exercícios, existência de miniaturas <code>.jpg</code> e <code>.gif</code> locais, normalização de busca por sinônimos brasileiros e execução sob demanda.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/scouter_anatomico_test.dart"><code>test/scouter_anatomico_test.dart</code></a></td>
-<td style="text-align: left;">Mapa de Calor Muscular &amp; PRs por Série</td>
-<td style="text-align: left;">Telemetria de volume em 7/30 dias, <code>ScouterAnatomicoWidget</code> (<code>MuscleMapper</code>), detecção de série ápice de PR no Histórico, transição recolhido/expandido do badge PR e rótulos descritivos de séries.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/kinto_un_icon_test.dart"><code>test/kinto_un_icon_test.dart</code></a></td>
-<td style="text-align: left;">Nuvem Voadora (<code>KintoUnIcon</code>) &amp; Tipos de Série / RIR</td>
-<td style="text-align: left;">Renderização vetorial do <code>KintoUnIcon</code>, ciclo de tipos (<code>normal</code>, <code>warmup</code>, <code>dropset</code>, <code>falha</code>), blindagem de 1RM para aquecimentos e migração SQLite v3 <span class="arithmatex">\(\to\)</span> v4.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/volume_sessao_test.dart"><code>test/volume_sessao_test.dart</code></a></td>
-<td style="text-align: left;">Volume e Séries Unificados</td>
-<td style="text-align: left;">Simetria de cálculo do volume em sessões completas, séries não checadas e formatação com pontuação de milhar.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/compartilhar_card_test.dart"><code>test/compartilhar_card_test.dart</code></a></td>
-<td style="text-align: left;">Modal de Compartilhamento Social</td>
-<td style="text-align: left;">Proporções (Stories/Feed), Presets (Slim, Scouter HUD, Rodapé), Cores e Ícones.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/dragon_ball_icon_test.dart"><code>test/dragon_ball_icon_test.dart</code></a></td>
-<td style="text-align: left;">CustomPainter Esfera do Dragão</td>
-<td style="text-align: left;">Dimensões, renderização de 1 a 7 estrelas e método <code>shouldRepaint</code>.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/poder_luta_test.dart"><code>test/poder_luta_test.dart</code></a></td>
-<td style="text-align: left;">Matemática do Ki e Transformações</td>
-<td style="text-align: left;">Fórmula híbrida, pontuação dos 3 pilares, faixas de poder e auras.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/pr_test.dart"><code>test/pr_test.dart</code></a></td>
-<td style="text-align: left;">Cálculo de 1RM e Recordes</td>
-<td style="text-align: left;">Fórmula de Epley, teto de 15 reps, regras canônicas de superação de PR, formatação limpa e serialização.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/tempo_treino_test.dart"><code>test/tempo_treino_test.dart</code></a></td>
-<td style="text-align: left;">Cronômetro e Background</td>
-<td style="text-align: left;">Pausa/retomada, saltos temporais com tela bloqueada, persistência de descanso e notifiers isolados.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/treino_controller_test.dart"><code>test/treino_controller_test.dart</code></a></td>
-<td style="text-align: left;">Fluxo do Treino e Fichas</td>
-<td style="text-align: left;">Carga anterior, substituição de aparelho ocupado, volume e bônus de Ki por PR.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/ficha_test.dart"><code>test/ficha_test.dart</code></a></td>
-<td style="text-align: left;">CRUD de Fichas e Templates</td>
-<td style="text-align: left;">Criação, edição, enfileiramento e personalização de séries padrão.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/backup_test.dart"><code>test/backup_test.dart</code></a></td>
-<td style="text-align: left;">Exportação e Importação JSON</td>
-<td style="text-align: left;">Mesclagem de dados, deduplicação e integridade de schema.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/imc_test.dart"><code>test/imc_test.dart</code></a></td>
-<td style="text-align: left;">Métricas Corporais &amp; Eixo X do Gráfico</td>
-<td style="text-align: left;">Cálculo de IMC nas 6 faixas da OMS, categorização de BF e algoritmo de espaçamento inteligente de datas no gráfico.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/dragon_radar_icon_test.dart"><code>test/dragon_radar_icon_test.dart</code></a></td>
-<td style="text-align: left;">CustomPainter Radar do Dragão</td>
-<td style="text-align: left;">Variação de 0 a 7 esferas dinâmicas, mira, dial metálico e shouldRepaint.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/capsule_icon_test.dart"><code>test/capsule_icon_test.dart</code></a></td>
-<td style="text-align: left;">CustomPainter Cápsula Hoi-Poi</td>
-<td style="text-align: left;">Cores personalizadas, dimensões, botão push trigger e shouldRepaint.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/caminho_serpente_test.dart"><code>test/caminho_serpente_test.dart</code></a></td>
-<td style="text-align: left;">Caminho da Serpente, Calendário &amp; Planeta Kaioh</td>
-<td style="text-align: left;">Progressão senoidal, <code>PlanetaKaiohIcon</code>, alternância entre Lista e Calendário Mensal (Dom-Sáb), cálculo de sequência semanal (<em>streak</em>) e modal de ajuste de tempo.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/cronometro_widget_test.dart"><code>test/cronometro_widget_test.dart</code></a></td>
-<td style="text-align: left;">Escotilha da Câmara de Regeneração</td>
-<td style="text-align: left;">Estados de repouso, regeneração ativa com bolhas animadas, pausa e telemetria.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/ki_aura_icon_test.dart"><code>test/ki_aura_icon_test.dart</code></a></td>
-<td style="text-align: left;">CustomPainter Chamas de Ki</td>
-<td style="text-align: left;">Dimensões, suporte a cores de transformação, núcleo de energia, glow e sparks.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/notification_service_test.dart"><code>test/notification_service_test.dart</code></a></td>
-<td style="text-align: left;">Notificações e Hardware</td>
-<td style="text-align: left;">Cancelamento atômico de alarmes, agendamento exato alarmClock e controle de concorrência.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/serie_row_widget_test.dart"><code>test/serie_row_widget_test.dart</code></a></td>
-<td style="text-align: left;">Ergonomia, Segurança, Calculadora de Anilhas &amp; Proteção de Séries</td>
-<td style="text-align: left;">Confirmação de exclusão em <code>Dismissible</code>, detecção de inversão <code>Peso ↔ Reps</code> com correção em 1 toque, alerta de salto anômalo e decomposição/montagem na <code>CalculadoraAnilhasModal</code>.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/treino_repository_test.dart"><code>test/treino_repository_test.dart</code></a></td>
-<td style="text-align: left;">Persistência SQLite em Memória (FFI)</td>
-<td style="text-align: left;">Inserção/leitura de sessões, cascata (<code>ON DELETE CASCADE</code>), agregação de PRs e CRUD de fichas.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="https://github.com/Luan-Diniz02/Gym_Saiyajin/blob/main/test/render_preview_test.dart"><code>test/render_preview_test.dart</code></a></td>
-<td style="text-align: left;">Renderização de Arte Gráfica</td>
-<td style="text-align: left;">Geração de previews em alta resolução dos CustomPainters em PNG.</td>
+<td style="text-align: left;"><strong>Catálogo, Mídias &amp; CustomPainters</strong></td>
+<td style="text-align: left;">Integridade dos 106 exercícios e assets locais (<code>.jpg</code>/<code>.gif</code>), sinônimos brasileiros, presets de compartilhamento social e renderização de todos os <code>CustomPainters</code>.</td>
 </tr>
 </tbody>
 </table>
